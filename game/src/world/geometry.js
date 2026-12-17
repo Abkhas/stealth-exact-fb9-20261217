@@ -22,10 +22,10 @@ export function rectFromCenter(x, y, w, h) {
   return { x: x - w / 2, y: y - h / 2, w, h };
 }
 
-export function baleRect(b) {
-  return { x: b.x - 2, y: b.y - 4, w: 30, h: 24 };
+export function propRect(p) {
+  return { x: p.x - p.w / 2, y: p.y - p.h / 2, w: p.w, h: p.h };
 }
 
-export function cartRect(cart) {
-  return { x: cart.x - cart.w / 2, y: cart.y - cart.h / 2, w: cart.w, h: cart.h };
+export function gangplankRect(g) {
+  return { x: g.x - g.w / 2, y: g.y - g.h / 2, w: g.w, h: g.h };
 }

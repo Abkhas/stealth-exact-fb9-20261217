@@ -1,4 +1,4 @@
-// Raycasting: cone clipping and line-of-sight against walls, bales and the cart.
+// Raycasting: cone clipping and line-of-sight against walls, props and the gangplank.
 import { rectSegments } from './geometry.js';
 
 export function raySegment(ox, oy, dx, dy, maxLen, s) {
@@ -31,7 +31,7 @@ export function castRay(ox, oy, angle, maxLen, segments, rects = []) {
   return { x: ox + dx * best, y: oy + dy * best, dist: best };
 }
 
-export function conePolygon(ox, oy, angle, half, len, segments, rects = [], rays = 31) {
+export function conePolygon(ox, oy, angle, half, len, segments, rects = [], rays = 29) {
   const pts = [{ x: ox, y: oy }];
   for (let i = 0; i < rays; i++) {
     const a = angle - half + (2 * half * i) / (rays - 1);

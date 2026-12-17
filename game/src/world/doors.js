@@ -1,7 +1,7 @@
-// Canal door exit checks and lock reasons.
+// Stern gate exit checks and lock reasons.
 import { dist } from '../util/math.js';
 
-export function nearExit(state, pad = 26) {
+export function nearExit(state, pad = 28) {
   const e = state.exit;
   if (!e) return false;
   return dist(state.player.x, state.player.y, e.x, e.y) <= pad;
@@ -19,5 +19,5 @@ export function exitOpen(state) {
 
 export function exitLabel(level, state) {
   if (level.exitLabel) return level.exitLabel;
-  return 'CANAL DOOR';
+  return 'STERN GATE';
 }

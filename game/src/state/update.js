@@ -4,6 +4,7 @@ import { updateWardens } from '../actors/warden.js';
 import { updateSystems } from '../systems/siteSystems.js';
 import { updateThrowables } from '../items/throwables.js';
 import { updateLockPick } from '../items/locks.js';
+import { loseCarried } from '../items/ledgers.js';
 import { updateNoise } from '../systems/noise.js';
 import { updateLamplight } from '../systems/lamplight.js';
 import { updateSuspicion } from '../systems/suspicion.js';
@@ -21,5 +22,9 @@ export function updateRound(state, dt, input) {
   updateNoise(state, dt);
   updateLamplight(state);
   updateSuspicion(state, dt);
+  if (state.catchPending) {
+    state.catchPending = false;
+    loseCarried(state);
+  }
   refreshCoverRects(state);
 }

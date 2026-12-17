@@ -1,5 +1,5 @@
 // Small localStorage wrapper with an in-memory fallback.
-const KEY = 'hushmill.progress.v1';
+const KEY = 'night-ferry-ledger.progress.v1';
 let memory = null;
 
 export function loadSave() {

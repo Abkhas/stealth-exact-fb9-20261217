@@ -1,4 +1,4 @@
-// Player lamplight state: IN THE HUSH, HALF-LIT or lit, from pools, cones and lint smoke.
+// Player lamplight state: IN THE HUSH, HALF-LIT or LIT, from pools, cones and lint smoke.
 import { dist } from '../util/math.js';
 import { pointInCone, segmentBlocked } from './raycast.js';
 import { lanternPos } from './patrol.js';
@@ -35,7 +35,6 @@ export function inLintCloud(state, x, y) {
 export function lintBlocksLine(state, ax, ay, bx, by) {
   for (const cloud of state.clouds ?? []) {
     if (cloud.life <= 0) continue;
-    // distance from cloud center to the sight segment
     const vx = bx - ax;
     const vy = by - ay;
     const len2 = vx * vx + vy * vy || 1;

@@ -1,4 +1,5 @@
 // Campaign progress: unlock next round on completion, keep best time.
+import { TOTAL_ROUNDS } from '../config.js';
 import { loadSave, writeSave } from './save.js';
 
 export function getProgress() {
@@ -20,7 +21,7 @@ export function isCompleted(n) {
 export function markComplete(n, time, loot) {
   const p = getProgress();
   if (!p.completed.includes(n)) p.completed.push(n);
-  p.unlocked = Math.max(p.unlocked, Math.min(7, n + 1));
+  p.unlocked = Math.max(p.unlocked, Math.min(TOTAL_ROUNDS, n + 1));
   const prev = p.best[n];
   if (!prev || time < prev.time) p.best[n] = { time, loot: Math.max(loot, prev?.loot ?? 0) };
   else if (loot > (prev.loot ?? 0)) prev.loot = loot;

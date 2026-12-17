@@ -1,14 +1,14 @@
-# Hushmill
+# THE NIGHT FERRY LEDGER
 
-[![best stealth game](https://img.shields.io/badge/make.fun-best%20stealth%20game-d8b878)](https://make.fun/c/best-stealth-game-20261216-1200)
-[![7 rounds](https://img.shields.io/badge/rounds-7-d8b878)](game/src/levels/index.js)
-[![29 wardens](https://img.shields.io/badge/wardens-29-ff5a6a)](game/src/levels/index.js)
+[![best stealth game](https://make.fun/badge/best-stealth-game-20261216-1200.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200)
+[![rank](https://make.fun/badge/best-stealth-game-20261216-1200/Abkhas/stealth-exact-fb9-20261217/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200)
+[![reward](https://make.fun/badge/best-stealth-game-20261216-1200/Abkhas/stealth-exact-fb9-20261217/reward.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200)
 
-A top-down stealth game in a silk mill at night on its own canvas engine. Seven rounds, 29 named wardens, six mill systems: loom beat, bell rounds, lamp-lighter, bobbin cart, sluice lift and brass eye.
+A top-down stealth game in a moonlit ferry customs house on its own canvas engine. Twelve rounds, 48 named wardens, eight harbor systems: tide lamps, ferry bell, rain squall, gangplank, stern sluice, brass eye, ledger desk and cork decoy.
 
-**Tagline:** Walk with the looms. Pinch the lamps. Mind the bell.
+**Tagline:** Bank the ledger. Carry the risk. Mind the ferry bell.
 
-**Full entry title:** Hushmill: a top-down stealth game in a silk mill at night on its own engine, 7 rounds, wardens' rounds you can learn, near misses, looms and steam that mask your steps
+**Signature mechanic — BANK vs CARRY:** at any ledger desk, **BANK** the carried ledger for a safe **$180**, but the desk bell rings and every WARY warden rises **+15%**. **CARRY** it to the stern gate for **$360**, but footfall is louder and a catch loses all carried value. The next-move panel always shows both numbers and the loss.
 
 ## Play
 
@@ -17,23 +17,41 @@ node serve.ts
 # open http://localhost:8080
 ```
 
-Controls: WASD/arrows move; Shift sneak: slow, quiet steps; E take, hold to pick a lock; 1 2 3 spool · lint · pick; Mouse + click aim and toss; P / Esc pause; R restart; ENTER start; L rounds.
+Controls: WASD/arrows move; Shift sneak: slow, quiet steps; E take, hold to pick a lock; 1 2 3 cork · lint · pick; Mouse + click aim and toss; P / Esc pause; R restart; ENTER start; L rounds.
 
 ## Rounds
 
-| # | Round | Kind | Par |
-|---|-------|------|-----|
-| 1 | The Dye Hall | stealth | 1:10.0 |
-| 2 | The Spinning Gallery | stealth | 1:25.0 |
-| 3 | The Counting House | HEIST | 1:50.0 |
-| 4 | The Reeling Loft | stealth | 1:35.0 |
-| 5 | The Pattern Loft | HEIST | 1:55.0 |
-| 6 | The Warping Shed | stealth | 1:40.0 |
-| 7 | The Boiler House | HEIST | 2:00.0 |
+| # | Round | Kind | Par | Wardens |
+|---|-------|------|-----|---------|
+| 1 | The Quay Gate | stealth | 1:10.0 | 3 |
+| 2 | The Manifest Office | stealth | 1:20.0 | 3 |
+| 3 | The Tide Room | stealth | 1:30.0 | 3 |
+| 4 | The Bonded Store | HEIST | 1:40.0 | 4 |
+| 5 | The Weighbridge | stealth | 1:45.0 | 4 |
+| 6 | The Passenger Shed | stealth | 1:50.0 | 4 |
+| 7 | The Customs Hall | HEIST | 1:55.0 | 4 |
+| 8 | The Signal Loft | stealth | 2:00.0 | 4 |
+| 9 | The Chart Room | stealth | 2:05.0 | 4 |
+| 10 | The Luggage Hold | HEIST | 2:10.0 | 4 |
+| 11 | The Pilots' Stair | stealth | 2:15.0 | 5 |
+| 12 | The Captain's Deck | HEIST | 2:20.0 | 6 |
+
+## Systems
+
+- **Vision and WARY** — raycast-clipped cones, amber searching and red SEEN, suspicion builds in the cone, WARY decays 15% a second.
+- **Tide lamps** — the lamp-lighter pinches a lamp's light cone; relight it or slip past in the dark.
+- **Ferry bell and rain squall** — timed masking windows silence your footfall; the forecast timer shows the next window.
+- **Gangplank** — a rolling plank gives moving cover; boards clatter underfoot.
+- **Stern sluice (stern gate)** — the bright cyan exit stays locked until the round's prize is in hand.
+- **Brass eye** — a sweeping camera that calls the nearest warden to your last-seen spot.
+- **Ledger desk** — take a sealed ledger, then BANK it or CARRY it.
+- **Cork decoy** — toss a cork to clatter and draw a warden to the noise.
+
+Tools: cork $25, lint $150, pick $75.
 
 ## Screenshots
 
-The four deterministic states are available at `?shot=reeling`, `?shot=counting`, `?shot=warping` and `?shot=title` (also F1-F4). The order is Reeling Loft, Counting House, Warping Shed, Title.
+The four deterministic states are available at `?shot=cover`, `?shot=seen`, `?shot=gangplank` and `?shot=title` (also F1-F4). The order is Passenger Shed near miss, Bonded Store seen, Chart Room gangplank, Title.
 
 ## Hand-in
 

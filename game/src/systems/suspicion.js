@@ -1,17 +1,20 @@
-// Suspicion and alert state: ON ROUNDS -> SEARCHING -> HUNTING -> SEEN, with recovery.
-import { clamp, angleDiff } from '../util/math.js';
+// Suspicion and alert state: ON ROUNDS -> WARY -> SEEN, with 15%/s WARY decay.
+import { clamp } from '../util/math.js';
 import { wardenVision } from './detection.js';
 import { addAlarm, decayAlarm } from './alarm.js';
 import { BUBBLES } from '../text/labels.js';
 import { sendWardenTo } from '../world/patrol.js';
+import { roomAt } from '../world/rooms.js';
 import { playBell } from '../audio/bell.js';
 
 const NEAR_MISS_EDGE = 0.115; // radians outside the cone edge (~6.6 deg)
+export const NEAR_MISS_PCT = 38;
+export const WARY_DECAY = 15;
 
 export function updateSuspicion(state, dt) {
   if (state.frozen) return;
   let anySeen = false;
-  let anySearching = false;
+  let anyWary = false;
 
   for (const w of state.wardens) {
     w.nearMissCooldown = Math.max(0, (w.nearMissCooldown ?? 0) - dt);
@@ -25,28 +28,31 @@ export function updateSuspicion(state, dt) {
     if (w.state === 'SEEN') {
       anySeen = true;
       w.suspicion = 100;
+      w.coneRed = true;
       state.seenLock = Math.max(state.seenLock, 1.2);
       continue;
     }
+    w.coneRed = false;
 
     if (vision.inside) {
       const lightMult = p.lamplight === 'hush' ? 0.5 : p.lamplight === 'half' ? 0.85 : 1.25;
       const sneakMult = p.sneaking ? 0.72 : 1;
-      const distFactor = 1 - 0.5 * Math.min(1, vision.dist / w.coneLen);
-      const rate = 64 * distFactor * lightMult * sneakMult;
+      const distFactor = 1 - 0.45 * Math.min(1, vision.dist / w.coneLen);
+      const rate = 58 * distFactor * lightMult * sneakMult;
       w.suspicion = clamp(w.suspicion + rate * dt, 0, 100);
       w.lastSeen = { x: p.x, y: p.y };
+      updateLastSeenRoom(state);
       if (w.suspicion >= 100) {
         triggerSeen(state, w);
         anySeen = true;
       } else if (w.suspicion >= 10) {
         if (w.state === 'ON ROUNDS') {
-          w.state = 'SEARCHING';
+          w.state = 'WARY';
           w.bubble = pickBubble(w, state);
           w.bubbleTimer = 2.8;
         }
-        if (w.state === 'SEARCHING' && !w.investigate) {
-          sendWardenTo(w, p.x, p.y, state, 'SEARCHING');
+        if (w.state === 'WARY' && !w.investigate) {
+          sendWardenTo(w, p.x, p.y, state, 'WARY');
         }
       }
     } else {
@@ -55,9 +61,9 @@ export function updateSuspicion(state, dt) {
       if (edge && w.state === 'ON ROUNDS' && (w.nearMissCooldown ?? 0) <= 0) {
         triggerNearMiss(state, w);
       }
-      if (w.state === 'SEARCHING' || w.state === 'HUNTING') {
-        w.suspicion = clamp(w.suspicion - 15 * dt, 0, 100);
-        if (w.suspicion < 10 && !w.investigate && w.investigateTimer <= 0) {
+      if (w.state === 'WARY') {
+        w.suspicion = clamp(w.suspicion - WARY_DECAY * dt, 0, 100);
+        if (w.suspicion < 8 && !w.investigate && w.investigateTimer <= 0) {
           w.state = 'ON ROUNDS';
           w.suspicion = 0;
           w.returning = false;
@@ -67,7 +73,7 @@ export function updateSuspicion(state, dt) {
       }
     }
 
-    if (w.state === 'SEARCHING' || w.state === 'HUNTING') anySearching = true;
+    if (w.state === 'WARY') anyWary = true;
   }
 
   if (state.nearMissTimer > 0) {
@@ -75,13 +81,15 @@ export function updateSuspicion(state, dt) {
     if (state.nearMissTimer <= 0) state.nearMiss = null;
   }
   if (state.seenBadgeTimer > 0) state.seenBadgeTimer -= dt;
+  if (state.bellRungTimer > 0) state.bellRungTimer -= dt;
+  if (state.catchLossTimer > 0) state.catchLossTimer -= dt;
 
   if (anySeen) {
     state.alertState = 'seen';
     state.seenLock = Math.max(state.seenLock, 0.5);
   } else if (state.alertStateOverride) {
     state.alertState = state.alertStateOverride;
-  } else if (state.nearMissTimer > 0 || anySearching) {
+  } else if (state.nearMissTimer > 0 || anyWary) {
     state.alertState = 'hunting';
   } else {
     state.alertState = 'unheard';
@@ -95,19 +103,31 @@ export function updateSuspicion(state, dt) {
   }
 }
 
+export function updateLastSeenRoom(state) {
+  const p = state.player;
+  const room = roomAt(state.rooms, p.x, p.y);
+  if (!room) return;
+  state.lastSeenRoom = {
+    name: room.name,
+    x: room.x + room.w / 2,
+    y: room.y + room.h / 2,
+  };
+}
+
 export function triggerNearMiss(state, w) {
   const p = state.player;
-  w.suspicion = Math.max(w.suspicion, 45);
-  w.state = 'SEARCHING';
+  w.suspicion = Math.max(w.suspicion, NEAR_MISS_PCT);
+  w.state = 'WARY';
   w.nearMissCooldown = 7;
   w.investigate = { x: p.x, y: p.y };
   w.lastSeen = { x: p.x, y: p.y };
-  w.bubble = w.bubble ?? pickBubble(w, state);
+  w.bubble = w.bubble ?? BUBBLES.desk;
   w.bubbleTimer = 2.8;
-  state.nearMiss = { warden: w.name };
+  state.nearMiss = { warden: w.name, pct: NEAR_MISS_PCT };
   state.nearMissTimer = 2.8;
   state.alertState = 'hunting';
   addAlarm(state, 4);
+  updateLastSeenRoom(state);
 }
 
 export function triggerSeen(state, w) {
@@ -115,20 +135,23 @@ export function triggerSeen(state, w) {
   w.state = 'SEEN';
   w.seenTimer = 1.5;
   w.suspicion = 100;
+  w.coneRed = true;
   w.lastSeen = { x: p.x, y: p.y };
-  w.bubble = pickBubble(w, state);
+  w.bubble = BUBBLES.seen;
   w.bubbleTimer = 2.8;
   state.seenLock = 3.8;
   state.seenBadgeTimer = 2.8;
   state.alertState = 'seen';
-  state.bellsRung = 1;
+  state.bellsRung = (state.bellsRung ?? 0) + 1;
+  state.catchPending = true;
+  state.seenBy = w.name;
   addAlarm(state, 25);
+  updateLastSeenRoom(state);
   playBell();
 }
 
 function pickBubble(w, state) {
-  if (state.meta.kind === 'HEIST') return BUBBLES.bales;
-  const lines = [BUBBLES.spools, BUBBLES.bales, BUBBLES.heard, BUBBLES.show];
+  const lines = [BUBBLES.desk, BUBBLES.heard, BUBBLES.show, BUBBLES.crates];
   const idx = Math.abs(hashCode(w.name)) % lines.length;
   return lines[idx];
 }
@@ -140,8 +163,7 @@ function hashCode(s) {
 }
 
 export function wardenStateText(w) {
-  if (w.state === 'SEEN') return 'SEEN';
-  if (w.state === 'HUNTING') return 'HUNTING';
-  if (w.state === 'SEARCHING') return `SEARCHING ${Math.round(w.suspicion)}%`;
+  if (w.state === 'SEEN') return 'SEEN 100%';
+  if (w.state === 'WARY') return `WARY ${Math.round(w.suspicion)}%`;
   return 'ON ROUNDS';
 }

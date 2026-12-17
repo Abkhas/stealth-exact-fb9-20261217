@@ -1,5 +1,5 @@
-// Warden patrol movement along waypoint routes, plus noise investigation.
-import { WARDEN_SPEED } from '../config.js';
+// Warden patrol movement along waypoint routes, plus WARY investigation.
+import { WARDEN_SPEED, CONE } from '../config.js';
 import { angleTo, dist, normAngle } from '../util/math.js';
 import { resolveCircle } from './collision.js';
 
@@ -22,16 +22,17 @@ export function initWarden(warden, index) {
   warden.bubbleTimer = 0;
   warden.seenTimer = 0;
   warden.nearMissCooldown = 0;
-  warden.lantern = warden.lantern ?? { ox: 9, oy: 0 };
-  warden.coneLen = warden.coneLen ?? 230;
-  warden.coneHalf = warden.coneHalf ?? (28 * Math.PI) / 180;
+  warden.lantern = warden.lantern ?? { ox: 10, oy: 0 };
+  warden.coneLen = warden.coneLen ?? CONE.length;
+  warden.coneHalf = warden.coneHalf ?? CONE.half;
   warden.route = warden.route ?? [];
   warden.role = warden.role ?? 'rounds';
+  warden.coneRed = false;
   return warden;
 }
 
 export function lanternPos(warden) {
-  const reach = warden.lantern?.ox ?? 9;
+  const reach = warden.lantern?.ox ?? 10;
   return {
     x: warden.x + Math.cos(warden.angle) * reach,
     y: warden.y + Math.sin(warden.angle) * reach,
@@ -39,30 +40,35 @@ export function lanternPos(warden) {
 }
 
 export function updatePatrol(warden, dt, state) {
+  warden.nearMissCooldown = Math.max(0, (warden.nearMissCooldown ?? 0) - dt);
   if (warden.state === 'SEEN') {
     warden.seenTimer -= dt;
     const target = warden.lastSeen ?? state.player;
     const a = angleTo(warden.x, warden.y, target.x, target.y);
     warden.angle = turnToward(warden.angle, a, dt * 5);
-    if (warden.seenTimer <= 0) warden.state = 'HUNTING';
+    if (warden.seenTimer <= 0) {
+      warden.state = 'WARY';
+      warden.coneRed = false;
+      warden.suspicion = Math.min(warden.suspicion, 70);
+      warden.investigate = { x: target.x, y: target.y };
+      warden.investigateTimer = 0;
+    }
     return;
   }
 
-  if (warden.state === 'SEARCHING' || warden.state === 'HUNTING') {
-    const target = warden.investigate ?? warden.lastSeen ?? null;
+  if (warden.state === 'WARY') {
+    const target = warden.investigate ?? null;
     if (target) {
       const d = dist(warden.x, warden.y, target.x, target.y);
       const a = angleTo(warden.x, warden.y, target.x, target.y);
       warden.angle = turnToward(warden.angle, a, dt * 4.2);
-      if (d > 10) {
-        const speed = warden.state === 'HUNTING' ? WARDEN_SPEED.hunting : WARDEN_SPEED.searching;
-        moveWarden(warden, Math.cos(a) * speed * dt, Math.sin(a) * speed * dt, state);
+      if (d > 12) {
+        moveWarden(warden, Math.cos(a) * WARDEN_SPEED.wary * dt, Math.sin(a) * WARDEN_SPEED.wary * dt, state);
         if (dist(warden.x, warden.y, warden.lastX, warden.lastY) < 2) warden.stuck += dt;
         else warden.stuck = 0;
         if (warden.stuck > 1.1) {
           warden.investigate = null;
           warden.stuck = 0;
-          warden.returning = true;
         }
       } else {
         warden.investigate = null;
@@ -74,7 +80,6 @@ export function updatePatrol(warden, dt, state) {
       warden.angle += Math.sin(warden.scan * 2.2) * dt * 1.4;
       if (warden.investigateTimer <= 0 && warden.suspicion < 10) {
         warden.state = 'ON ROUNDS';
-        warden.returning = false;
       }
     }
     warden.lastX = warden.x;
@@ -132,14 +137,22 @@ function moveWarden(warden, dx, dy, state) {
   warden.y = pos.y;
 }
 
-export function sendWardenTo(warden, x, y, state, mode = 'SEARCHING') {
+export function sendWardenTo(warden, x, y, state, mode = 'WARY') {
   warden.investigate = { x, y };
   warden.lastSeen = { x, y };
   warden.investigateTimer = 0;
   warden.stuck = 0;
   if (warden.state === 'ON ROUNDS') warden.state = mode;
-  if (mode === 'HUNTING') warden.state = 'HUNTING';
-  if (state) {
-    warden.angle = angleTo(warden.x, warden.y, x, y);
-  }
+  if (state) warden.angle = angleTo(warden.x, warden.y, x, y);
+}
+
+export function swapRoutes(a, b) {
+  if (!a || !b) return;
+  const route = a.route;
+  a.route = b.route;
+  b.route = route;
+  a.wp = 0;
+  b.wp = 0;
+  a.pause = 0.4;
+  b.pause = 0.4;
 }

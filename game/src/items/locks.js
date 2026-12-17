@@ -1,16 +1,17 @@
-// Locked prizes: hold E with a pick to lift the lock.
+// Locked ledger desks: hold E with a Pick to lift the lock.
 import { dist } from '../util/math.js';
-import { liftPrize } from './loot.js';
+import { takeLedger } from './ledgers.js';
+import { playPick } from '../audio/bell.js';
 
-export function nearestLockedPrize(state, pad = 36) {
+export function nearestLockedDesk(state, pad = 46) {
   let best = null;
   let bestD = pad;
-  for (const item of state.lootItems) {
-    if (item.taken || !item.locked) continue;
-    const d = dist(state.player.x, state.player.y, item.x, item.y);
+  for (const desk of state.desks) {
+    if (desk.ledger !== 'sealed' || !desk.locked) continue;
+    const d = dist(state.player.x, state.player.y, desk.x, desk.y);
     if (d < bestD) {
       bestD = d;
-      best = item;
+      best = desk;
     }
   }
   return best;
@@ -18,25 +19,26 @@ export function nearestLockedPrize(state, pad = 36) {
 
 export function updateLockPick(state, input, dt) {
   if (state.frozen) return;
-  const prize = nearestLockedPrize(state);
-  if (!prize) {
-    state.lockProgress = Math.max(0, state.lockProgress - dt * 2);
+  const desk = nearestLockedDesk(state);
+  if (!desk || state.carried) {
+    state.lockProgress = Math.max(0, (state.lockProgress ?? 0) - dt * 2);
     return;
   }
   if (!input.isDown('KeyE')) {
-    state.lockProgress = Math.max(0, state.lockProgress - dt * 1.5);
+    state.lockProgress = Math.max(0, (state.lockProgress ?? 0) - dt * 1.5);
     return;
   }
   if ((state.tools.pick ?? 0) <= 0) {
     state.lockProgress = 0;
-    state.hint = { text: 'A lock needs a pick. Press 3 twice to buy one.', timer: 1.8 };
+    state.hint = { text: 'A lock needs a Pick. Press 3 twice to buy one for $75.', timer: 1.8 };
     return;
   }
-  state.lockProgress += dt / 1.25;
+  state.lockProgress = (state.lockProgress ?? 0) + dt / 1.2;
   if (state.lockProgress >= 1) {
     state.lockProgress = 0;
-    prize.locked = false;
+    desk.locked = false;
     state.tools.pick -= 1;
-    liftPrize(state, prize);
+    takeLedger(state, desk);
+    playPick();
   }
 }

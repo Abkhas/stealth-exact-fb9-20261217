@@ -41,7 +41,8 @@ export function updateBrassEye(state, dt) {
     .sort((a, b) => dist(a.x, a.y, eye.x, eye.y) - dist(b.x, b.y, eye.x, eye.y))
     .slice(0, 2);
   for (const w of near) {
-    sendWardenTo(w, eye.x, eye.y, state, 'SEARCHING');
+    sendWardenTo(w, eye.x, eye.y, state, 'WARY');
+    w.state = 'WARY';
     w.suspicion = Math.max(w.suspicion, 22);
     w.bubble = BUBBLES.eye;
     w.bubbleTimer = 2.6;

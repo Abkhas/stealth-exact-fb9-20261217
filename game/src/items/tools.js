@@ -2,8 +2,8 @@
 import { TOOLS } from '../config.js';
 
 export function initTools(level) {
-  if (level.startTools) return { ...level.startTools };
-  return { spool: 2, lint: 0, pick: 0 };
+  if (level.startTools) return { cork: 2, lint: 0, pick: 0, ...level.startTools };
+  return { cork: 2, lint: 0, pick: 0 };
 }
 
 export function toolIndexById(id) {
@@ -36,6 +36,6 @@ export function buyTool(state, idx) {
   state.loot -= tool.price;
   state.tools[tool.id] = (state.tools[tool.id] ?? 0) + 1;
   state.selected = idx;
-  state.hint = { text: `${tool.name} bought.`, timer: 1.4 };
+  state.hint = { text: `${tool.name} bought for $${tool.price}.`, timer: 1.4 };
   return true;
 }

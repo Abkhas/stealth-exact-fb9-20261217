@@ -1,6 +1,5 @@
-// Tossed tools: spool clatter lures a warden; lint makes a hiding cloud.
+// Tossed tools: cork clatter lures a warden; lint makes a hiding cloud.
 import { TOOLS } from '../config.js';
-import { dist } from '../util/math.js';
 import { emitNoise, lureNearestWarden } from '../systems/noise.js';
 import { playToss } from '../audio/bell.js';
 
@@ -10,7 +9,7 @@ export function tossSelected(state, tx, ty) {
   if (!tool || tool.id === 'pick') return false;
   const count = state.tools[tool.id] ?? 0;
   if (count <= 0) {
-    state.hint = { text: `No ${tool.name.toLowerCase()}s left.`, timer: 1.4 };
+    state.hint = { text: `No ${tool.name.toLowerCase()} left. Press ${state.selected + 1} twice to buy one.`, timer: 1.6 };
     return false;
   }
   const p = state.player;
@@ -22,7 +21,7 @@ export function tossSelected(state, tx, ty) {
     dy = Math.sin(p.angle);
     d = 1;
   }
-  const range = tool.id === 'spool' ? 250 : 190;
+  const range = tool.id === 'cork' ? 260 : 190;
   const travel = Math.min(d, range);
   const ux = dx / d;
   const uy = dy / d;
@@ -62,9 +61,10 @@ export function updateThrowables(state, dt) {
 }
 
 function landProjectile(state, pr) {
-  if (pr.type === 'spool') {
-    emitNoise(state, pr.ex, pr.ey, 150, 'spool');
+  if (pr.type === 'cork') {
+    emitNoise(state, pr.ex, pr.ey, 170, 'cork');
     lureNearestWarden(state, pr.ex, pr.ey, 360);
+    state.lastCork = { x: pr.ex, y: pr.ey, life: 1.6, maxLife: 1.6 };
   } else if (pr.type === 'lint') {
     state.clouds.push({ x: pr.ex, y: pr.ey, r: 74, life: 5.5, maxLife: 5.5 });
   }

@@ -4,13 +4,12 @@ import { angleTo } from '../util/math.js';
 import { resolveCircle } from '../world/collision.js';
 import { mouseWorld } from '../engine/camera.js';
 import { computeFootfall, hearingRadius } from '../systems/footfall.js';
-import { loomMasked } from '../systems/loomBeat.js';
+import { isMasked } from '../systems/masking.js';
 import { emitNoise, hearStepNoise } from '../systems/noise.js';
 import { pinchLamp, nearestLitLamp } from '../systems/lamplight.js';
 import { pressToolKey } from '../items/tools.js';
 import { tossSelected } from '../items/throwables.js';
-import { nearestLoot, takeLoot } from '../items/loot.js';
-import { nearestLockedPrize } from '../items/locks.js';
+import { nearestDesk, nearestLoose, takeLedger, bankLedger, takeLoose } from '../items/ledgers.js';
 import { playStep } from '../audio/bell.js';
 
 export function initPlayer(level) {
@@ -66,9 +65,9 @@ export function updatePlayer(state, dt, input) {
     p.stepTimer = p.sneaking ? 0.52 : 0.34;
     playStep(p.sneaking);
     const r = hearingRadius(state);
-    if (r > 26 && !loomMasked(state)) {
+    if (r > 26) {
       emitNoise(state, p.x, p.y, r, 'step');
-      hearStepNoise(state, p.x, p.y, r);
+      if (!isMasked(state)) hearStepNoise(state, p.x, p.y, r);
     }
   }
 
@@ -77,13 +76,20 @@ export function updatePlayer(state, dt, input) {
   if (input.wasPressed('Digit3')) pressToolKey(state, 2);
 
   if (input.wasPressed('KeyE')) {
-    const loot = nearestLoot(state);
-    if (loot) {
-      takeLoot(state, loot);
-    } else if (nearestLitLamp(state)) {
-      if (pinchLamp(state)) state.hint = { text: 'Lamp pinched. It will show again when relit.', timer: 1.6 };
-    } else if (nearestLockedPrize(state)) {
-      // handled by hold-E lock picking
+    const desk = nearestDesk(state, 54);
+    if (state.carried && desk) {
+      bankLedger(state, desk);
+    } else {
+      const loose = nearestLoose(state, 32);
+      if (loose) {
+        takeLoose(state, loose);
+      } else if (desk && desk.ledger === 'sealed' && !desk.locked) {
+        takeLedger(state, desk);
+      } else if (nearestLitLamp(state, 38)) {
+        if (pinchLamp(state)) {
+          state.hint = { text: 'Lamp pinched. The lamp-lighter relights it on his rounds.', timer: 1.8 };
+        }
+      }
     }
   }
 

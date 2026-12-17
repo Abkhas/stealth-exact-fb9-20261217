@@ -1,6 +1,6 @@
-// Lint clouds, noise rings, tossed tools, landings and pickup sparks.
+// Lint clouds, noise rings, tossed tools, landings, cork marks and pickup text.
 import { COLORS } from '../config.js';
-import { circle } from '../util/draw.js';
+import { circle, roundRectPath, setFont } from '../util/draw.js';
 
 export function drawParticles(ctx, state) {
   // Lint clouds
@@ -17,7 +17,7 @@ export function drawParticles(ctx, state) {
     for (let i = 0; i < 7; i++) {
       const ang = i * 1.7 + cloud.x * 0.01;
       const rr = cloud.r * (0.25 + ((i * 37) % 50) / 100);
-      circle(ctx, cloud.x + Math.cos(ang) * rr, cloud.y + Math.sin(ang) * rr, 5 + (i % 3) * 2, `rgba(240,232,214,${0.10 * a})`);
+      circle(ctx, cloud.x + Math.cos(ang) * rr, cloud.y + Math.sin(ang) * rr, 5 + (i % 3) * 2, `rgba(240,232,214,${0.1 * a})`);
     }
   }
 
@@ -25,13 +25,29 @@ export function drawParticles(ctx, state) {
   for (const ev of state.noiseEvents) {
     const t = 1 - ev.life / ev.maxLife;
     const r = ev.r * (0.28 + 0.72 * t);
-    const a = Math.max(0, ev.life / ev.maxLife) * 0.55;
+    const a = Math.max(0, ev.life / ev.maxLife) * 0.6;
+    const rgb = ev.type === 'eye' ? '255,90,106' : ev.type === 'step' || ev.type === 'cork' || ev.type === 'deskBell' ? '255,190,90' : '232,217,174';
     ctx.save();
-    ctx.strokeStyle =
-      ev.type === 'spool' ? `rgba(255,190,90,${a})` : ev.type === 'eye' ? `rgba(255,90,106,${a})` : `rgba(232,217,174,${a})`;
-    ctx.lineWidth = ev.type === 'spool' ? 1.8 : 1.2;
+    ctx.strokeStyle = `rgba(${rgb},${a})`;
+    ctx.lineWidth = ev.type === 'step' || ev.type === 'cork' ? 1.9 : 1.2;
     ctx.beginPath();
     ctx.arc(ev.x, ev.y, r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Cork resting mark
+  if (state.lastCork && state.lastCork.life > 0) {
+    const c = state.lastCork;
+    const a = Math.min(1, c.life / 0.5);
+    ctx.save();
+    ctx.globalAlpha = a;
+    circle(ctx, c.x, c.y, 5, '#d9b98a', '#7a5a34', 1.3);
+    circle(ctx, c.x - 1.4, c.y - 1.2, 1.4, 'rgba(255,255,255,0.4)');
+    ctx.strokeStyle = 'rgba(255,190,90,0.55)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 10 + (1 - a) * 6, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
@@ -41,8 +57,8 @@ export function drawParticles(ctx, state) {
     const a = Math.max(0, l.life / l.maxLife);
     const t = 1 - a;
     ctx.save();
-    ctx.strokeStyle = l.type === 'spool' ? `rgba(255,190,90,${a * 0.8})` : `rgba(232,221,200,${a * 0.8})`;
-    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = l.type === 'cork' ? `rgba(255,190,90,${a * 0.85})` : `rgba(232,221,200,${a * 0.85})`;
+    ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(l.x, l.y, 5 + t * 16, 0, Math.PI * 2);
     ctx.stroke();
@@ -57,32 +73,44 @@ export function drawParticles(ctx, state) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(pr.spin);
-    if (pr.type === 'spool') {
-      circle(ctx, 0, 0, 4.5, '#2a1d12', COLORS.paleGold, 1.2);
-      ctx.strokeStyle = COLORS.paleGold;
-      ctx.lineWidth = 1;
+    if (pr.type === 'cork') {
+      circle(ctx, 0, 0, 4.6, '#d9b98a', '#7a5a34', 1.2);
+      ctx.strokeStyle = 'rgba(122,90,52,0.7)';
+      ctx.lineWidth = 0.9;
       ctx.beginPath();
-      ctx.moveTo(-5, -2);
-      ctx.lineTo(5, -2);
-      ctx.moveTo(-5, 2);
-      ctx.lineTo(5, 2);
+      ctx.moveTo(-3, -1.4);
+      ctx.lineTo(3, -1.4);
+      ctx.moveTo(-3, 1.4);
+      ctx.lineTo(3, 1.4);
       ctx.stroke();
     } else {
-      circle(ctx, 0, 0, 4.5, 'rgba(240,232,214,0.85)', '#c9bfa8', 1);
+      circle(ctx, 0, 0, 4.6, 'rgba(240,232,214,0.88)', '#c9bfa8', 1);
     }
     ctx.restore();
   }
 
-  // Pickups
+  // Pickups: ring plus rising text
   for (const pk of state.pickups) {
-    const a = Math.max(0, pk.life / pk.maxLife);
+    const a = Math.max(0, Math.min(1, pk.life / pk.maxLife));
     const t = 1 - a;
+    const y = pk.y - t * 16;
     ctx.save();
-    ctx.strokeStyle = `rgba(255,77,141,${a * 0.9})`;
+    ctx.globalAlpha = Math.min(1, a * 1.6);
+    ctx.strokeStyle = pk.color;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(pk.x, pk.y, 8 + t * 24, 0, Math.PI * 2);
+    ctx.arc(pk.x, pk.y, 8 + t * 22, 0, Math.PI * 2);
     ctx.stroke();
+    setFont(ctx, 10.5, { weight: 'bold' });
+    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.6px';
+    const tw = ctx.measureText(pk.text).width;
+    roundRectPath(ctx, pk.x - tw / 2 - 6, y - 10, tw + 12, 16, 4);
+    ctx.fillStyle = 'rgba(10,7,6,0.85)';
+    ctx.fill();
+    ctx.fillStyle = pk.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(pk.text, pk.x, y - 1.5);
     ctx.restore();
   }
 }

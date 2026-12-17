@@ -1,4 +1,4 @@
-// Header HUD: round plate, brand, alarm plate and timer/loot plate.
+// Header HUD: round plate, two-line brand, alarm plate and timer/loot plate.
 import { COLORS } from '../config.js';
 import { plate, caps, label, circle, setFont } from '../util/draw.js';
 import { formatTime } from '../util/math.js';
@@ -8,21 +8,24 @@ import { drawAlarmBar } from './meters.js';
 export function drawHeader(ctx, state) {
   const meta = state.meta;
 
-  // Left round plate (4,4,232,38)
-  plate(ctx, 4, 4, 232, 38, { fill: COLORS.panel, border: COLORS.border });
-  circle(ctx, 20, 23, 11, COLORS.panelDark, COLORS.gold, 1.2);
-  label(ctx, String(meta.n), 20, 27.5, { size: 12, weight: 'bold', color: COLORS.paleGold, align: 'center' });
-  label(ctx, meta.name, 38, 22, { size: 13, weight: 'bold', color: COLORS.paleGold });
-  label(ctx, meta.objective, 38, 36, { size: 10, color: COLORS.cream });
+  // Left round plate (4,4,198,38)
+  plate(ctx, 4, 4, 198, 38, { fill: COLORS.panel, border: COLORS.border });
+  circle(ctx, 19, 23, 10.5, COLORS.panelDark, COLORS.gold, 1.2);
+  label(ctx, String(meta.n), 19, 27.2, { size: 11.5, weight: 'bold', color: COLORS.paleGold, align: 'center' });
+  label(ctx, meta.name, 34, 21, { size: 12.5, weight: 'bold', color: COLORS.paleGold });
+  label(ctx, meta.objective, 34, 35, { size: 9.3, color: COLORS.cream });
 
-  // Brand centered at (278,27)
+  // Two-line brand centered at (262,23)
   ctx.save();
-  setFont(ctx, 11.5, { serif: true, weight: 'bold' });
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '1.6px';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '1.2px';
+  setFont(ctx, 9.5, { serif: true, weight: 'bold' });
+  ctx.fillStyle = COLORS.dimGold;
+  ctx.fillText('THE NIGHT', 262, 19);
+  setFont(ctx, 11.5, { serif: true, weight: 'bold' });
   ctx.fillStyle = COLORS.gold;
-  ctx.fillText('HUSHMILL', 279, 28.5);
+  ctx.fillText('FERRY LEDGER', 262, 33);
   ctx.restore();
 
   // Alarm plate (322,4,290,38)

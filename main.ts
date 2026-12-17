@@ -1,4 +1,4 @@
-// Hushmill hand-in program: copies game/ and screenshots/ to /output and writes dossier.json.
+// THE NIGHT FERRY LEDGER hand-in program: copies game/ and screenshots/ to /output and writes dossier.json.
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';

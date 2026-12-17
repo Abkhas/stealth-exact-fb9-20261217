@@ -1,4 +1,4 @@
-// Noise events: footsteps, spool clatter, brass eye and bell rings.
+// Noise events: footsteps, cork clatter, desk bells and brass eye rings.
 import { dist } from '../util/math.js';
 import { sendWardenTo } from '../world/patrol.js';
 import { BUBBLES } from '../text/labels.js';
@@ -11,12 +11,10 @@ export function emitNoise(state, x, y, radius, type = 'step') {
 export function updateNoise(state, dt) {
   for (const ev of state.noiseEvents) ev.life -= dt;
   state.noiseEvents = state.noiseEvents.filter((ev) => ev.life > 0);
-  for (const p of state.projectiles ?? []) {
-    // projectiles are advanced in throwables.js
-  }
+  if (state.lastCork && state.lastCork.life > 0) state.lastCork.life -= dt;
 }
 
-export function lureNearestWarden(state, x, y, maxDist = 340) {
+export function lureNearestWarden(state, x, y, maxDist = 360) {
   let best = null;
   let bestD = maxDist;
   for (const w of state.wardens) {
@@ -28,9 +26,9 @@ export function lureNearestWarden(state, x, y, maxDist = 340) {
     }
   }
   if (!best) return null;
-  sendWardenTo(best, x, y, state, 'SEARCHING');
+  sendWardenTo(best, x, y, state, 'WARY');
   best.suspicion = Math.max(best.suspicion, 18);
-  best.bubble = BUBBLES.heard;
+  best.bubble = BUBBLES.cork;
   best.bubbleTimer = 2.4;
   return best;
 }
@@ -40,7 +38,7 @@ export function hearStepNoise(state, x, y, radius) {
     if (w.state !== 'ON ROUNDS') continue;
     if (dist(w.x, w.y, x, y) > radius) continue;
     w.suspicion = Math.max(w.suspicion, 12);
-    w.state = 'SEARCHING';
+    w.state = 'WARY';
     w.investigate = { x, y };
     w.lastSeen = { x, y };
     w.bubble = BUBBLES.heard;

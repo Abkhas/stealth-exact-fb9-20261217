@@ -1,4 +1,4 @@
-// Small vector icons used by the legend and on-site panels.
+// Small vector icons used by the legend panel.
 import { COLORS } from '../config.js';
 
 export function drawLegendIcon(ctx, kind, x, y) {
@@ -16,13 +16,15 @@ export function drawLegendIcon(ctx, kind, x, y) {
     ctx.beginPath();
     ctx.arc(0, -5, 1.7, 0, Math.PI * 2);
     ctx.fill();
-  } else if (kind === 'bale') {
-    ctx.fillStyle = COLORS.baleCream;
+  } else if (kind === 'crate') {
+    ctx.fillStyle = COLORS.crate;
     ctx.fillRect(-5, -4, 10, 8);
-    ctx.strokeStyle = COLORS.border;
+    ctx.strokeStyle = COLORS.crateDark;
     ctx.lineWidth = 1;
     ctx.strokeRect(-5, -4, 10, 8);
     ctx.beginPath();
+    ctx.moveTo(-5, 0);
+    ctx.lineTo(5, 0);
     ctx.moveTo(-1.5, -4);
     ctx.lineTo(-1.5, 4);
     ctx.moveTo(1.5, -4);
@@ -58,26 +60,32 @@ export function drawLegendIcon(ctx, kind, x, y) {
     ctx.beginPath();
     ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
     ctx.fill();
-  } else if (kind === 'spool') {
-    ctx.strokeStyle = COLORS.paleGold;
-    ctx.lineWidth = 1.2;
+  } else if (kind === 'cork') {
+    ctx.fillStyle = COLORS.rope;
     ctx.beginPath();
     ctx.arc(0, 0, 4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = COLORS.crateDark;
+    ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.fillStyle = COLORS.crateDark;
     ctx.beginPath();
-    ctx.moveTo(-5, -2);
-    ctx.lineTo(5, -2);
-    ctx.moveTo(-5, 2);
-    ctx.lineTo(5, 2);
+    ctx.arc(-1.2, -1, 0.8, 0, Math.PI * 2);
+    ctx.arc(1.4, 0.8, 0.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (kind === 'ledger') {
+    ctx.fillStyle = '#8a2f2f';
+    ctx.fillRect(-4, -5, 8, 10);
+    ctx.strokeStyle = COLORS.paleGold;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(-4, -5, 8, 10);
+    ctx.beginPath();
+    ctx.moveTo(-1.5, -5);
+    ctx.lineTo(-1.5, 5);
     ctx.stroke();
-  } else if (kind === 'silk') {
-    ctx.fillStyle = COLORS.pink;
+    ctx.fillStyle = COLORS.paleGold;
     ctx.beginPath();
-    ctx.moveTo(0, -5);
-    ctx.lineTo(4, 0);
-    ctx.lineTo(0, 5);
-    ctx.lineTo(-4, 0);
-    ctx.closePath();
+    ctx.arc(1.4, 0, 1.3, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();

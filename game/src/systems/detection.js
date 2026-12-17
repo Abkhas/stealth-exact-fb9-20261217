@@ -1,4 +1,4 @@
-// Warden vision: cone check plus wall, bale, cart and lint blocking.
+// Warden vision: cone check plus wall, prop, gangplank and lint blocking.
 import { pointInCone, segmentBlocked } from '../world/raycast.js';
 import { lanternPos } from '../world/patrol.js';
 import { lintBlocksLine } from '../world/lightMap.js';

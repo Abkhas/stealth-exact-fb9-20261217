@@ -1,15 +1,18 @@
-// Round state factory: builds walls, actors, items and mill systems from a level.
+// Round state factory: builds walls, dressing, actors, ledgers and harbor systems from a level.
 import { ROUND_META } from '../config.js';
 import { buildWalls } from '../world/rooms.js';
+import { buildDressing } from '../world/props.js';
 import { refreshCoverRects } from '../world/cover.js';
 import { initWarden } from '../world/patrol.js';
 import { initPlayer } from '../actors/player.js';
 import { initSystems } from '../systems/siteSystems.js';
 import { initTools } from '../items/tools.js';
+import { initDesks, initLoose, refreshPrize } from '../items/ledgers.js';
 
 export function createRoundState(level, opts = {}) {
   const meta = ROUND_META[level.n - 1];
   const { walls, doorGaps } = buildWalls(level.rooms);
+  const dressing = buildDressing(level);
   const state = {
     level,
     meta,
@@ -21,14 +24,15 @@ export function createRoundState(level, opts = {}) {
     wardens: level.wardens.map((w, i) =>
       initWarden({ ...w, route: w.route.map((p) => ({ ...p })) }, i),
     ),
-    lamps: level.lamps.map((l) => ({ ...l })),
-    bales: (level.bales ?? []).map((b) => ({ ...b })),
-    rugs: (level.rugs ?? []).map((r) => ({ ...r })),
+    props: dressing.props,
+    decals: dressing.decals,
+    rugs: dressing.rugs,
+    lamps: dressing.lamps,
     boards: (level.boards ?? []).map((b) => ({ ...b })),
-    shelves: (level.shelves ?? []).map((s) => ({ ...s })),
-    lootItems: level.lootItems.map((i) => ({ ...i })),
+    desks: initDesks(level),
+    lootItems: initLoose(level),
     exit: { ...level.exit },
-    exitLabel: level.exitLabel ?? 'CANAL DOOR',
+    exitLabel: level.exitLabel ?? 'STERN GATE',
     tutorial: level.tutorial ?? null,
     tools: initTools(level),
     selected: 0,
@@ -37,7 +41,9 @@ export function createRoundState(level, opts = {}) {
     alarmPercentOverride: null,
     alarmFillOverride: null,
     time: 0,
-    silk: { taken: 0, total: level.lootItems.length },
+    ledgers: { taken: 0, banked: 0, paid: 0, lost: 0 },
+    carried: null,
+    carryPaid: false,
     alertState: 'unheard',
     alertStateOverride: null,
     nearMiss: null,
@@ -63,9 +69,19 @@ export function createRoundState(level, opts = {}) {
     hearingRadiusOverride: null,
     brassEyeFlash: 0,
     pinched: 0,
+    lastSeenRoom: null,
+    seenBy: null,
+    catchPending: false,
+    catchLoss: 0,
+    catchLossTimer: 0,
+    lastCork: null,
+    deskBellFlash: 0,
+    bellRungTimer: 0,
+    nextMoveOverride: null,
     status: 'playing',
   };
   initSystems(level, state);
   refreshCoverRects(state);
+  refreshPrize(state);
   return state;
 }
