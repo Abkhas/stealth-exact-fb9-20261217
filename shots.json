@@ -1,0 +1,6 @@
+[
+  { "name": "1-reeling.png", "query": "?shot=reeling" },
+  { "name": "2-counting.png", "query": "?shot=counting" },
+  { "name": "3-warping.png", "query": "?shot=warping" },
+  { "name": "4-title.png", "query": "?shot=title" }
+]
