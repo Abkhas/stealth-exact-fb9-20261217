@@ -141,7 +141,7 @@ function makeCtx(stat, dyn) {
     }
   }
   const ctx = {
-    stat, walls, props, propSegs, staticSegs, blocked, eye,
+    stat, walls, props, propSegs, staticSegs, blocked, eye, rooms: stat.rooms || [],
     danger: new Float32Array(N), plankBlocked: new Uint8Array(N),
     g: new Float32Array(N), stamp: new Int32Array(N), came: new Int32Array(N), closed: new Int32Array(N),
     sid: 0, heap: new Heap(), goalSet: new Set(),
@@ -329,15 +329,125 @@ function fleePath(ctx, dyn, start) {
   return [];
 }
 
-// ---------- warden simulator (mirrors world/patrol.js) ----------
+// ---------- warden simulator (mirrors world/patrol.js + world/nav.js) ----------
+const WNAV = { CELL: 12, X0: 8, Y0: 8, X1: 8 + 810, Y1: 8 + 524 };
+WNAV.NX = Math.ceil((WNAV.X1 - WNAV.X0) / WNAV.CELL);
+WNAV.NY = Math.ceil((WNAV.Y1 - WNAV.Y0) / WNAV.CELL);
+const WDIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.4142], [1, -1, 1.4142], [-1, 1, 1.4142], [-1, -1, 1.4142]];
+function wCellX(i) { return WNAV.X0 + WNAV.CELL / 2 + i * WNAV.CELL; }
+function wCellY(j) { return WNAV.Y0 + WNAV.CELL / 2 + j * WNAV.CELL; }
+function wCellI(x) { return Math.max(0, Math.min(WNAV.NX - 1, Math.floor((x - WNAV.X0) / WNAV.CELL))); }
+function wCellJ(y) { return Math.max(0, Math.min(WNAV.NY - 1, Math.floor((y - WNAV.Y0) / WNAV.CELL))); }
+function wBlocked(x, y, r, walls, rects) {
+  if (x < WNAV.X0 + r || x > WNAV.X1 - r || y < WNAV.Y0 + r || y > WNAV.Y1 - r) return true;
+  const m = r + 6;
+  for (const s of walls) {
+    const vx = s[2] - s[0], vy = s[3] - s[1];
+    const l2 = vx * vx + vy * vy || 1;
+    const t = clamp(((x - s[0]) * vx + (y - s[1]) * vy) / l2, 0, 1);
+    const dx = x - (s[0] + vx * t), dy = y - (s[1] + vy * t);
+    if (dx * dx + dy * dy < m * m) return true;
+  }
+  for (const q of rects) {
+    const nx = clamp(x, q[0], q[0] + q[2]), ny = clamp(y, q[1], q[1] + q[3]);
+    const dx = x - nx, dy = y - ny;
+    if (dx * dx + dy * dy < r * r) return true;
+  }
+  return false;
+}
+function wClearLine(x0, y0, x1, y1, r, walls, rects) {
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  const n = Math.max(1, Math.ceil(d / 6));
+  for (let k = 1; k < n; k++) { const t = k / n; if (wBlocked(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t, r, walls, rects)) return false; }
+  return true;
+}
+function wBuildGrid(walls, rects, r = 9) {
+  const NX = WNAV.NX, NY = WNAV.NY, free = new Uint8Array(NX * NY);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) free[j * NX + i] = wBlocked(wCellX(i), wCellY(j), r + 1, walls, rects) ? 0 : 1;
+  return free;
+}
+function wNearestFree(free, i, j) {
+  let best = -1, bestD = Infinity;
+  for (let rad = 1; rad <= 7 && best < 0; rad++) {
+    for (let dj = -rad; dj <= rad; dj++) for (let di = -rad; di <= rad; di++) {
+      if (Math.max(Math.abs(di), Math.abs(dj)) !== rad) continue;
+      const ni = i + di, nj = j + dj;
+      if (ni < 0 || nj < 0 || ni >= WNAV.NX || nj >= WNAV.NY || !free[nj * WNAV.NX + ni]) continue;
+      const d = di * di + dj * dj;
+      if (d < bestD) { bestD = d; best = nj * WNAV.NX + ni; }
+    }
+  }
+  return best;
+}
+const wHeap = new Heap();
+function wFindPath(free, sx, sy, gx, gy) {
+  const NX = WNAV.NX, NY = WNAV.NY, N = NX * NY;
+  const si = wCellI(sx), sj = wCellJ(sy), gi = wCellI(gx), gj = wCellJ(gy);
+  let s = sj * NX + si, g = gj * NX + gi;
+  if (!free[g]) g = wNearestFree(free, gi, gj);
+  if (g < 0) return null;
+  if (!free[s]) s = wNearestFree(free, si, sj);
+  if (s < 0) return null;
+  if (s === g) return [g];
+  const gScore = new Float32Array(N).fill(Infinity), came = new Int32Array(N).fill(-1), closed = new Uint8Array(N);
+  const heap = wHeap; heap.clear();
+  const h = (n) => { const dx = Math.abs((n % NX) - gi), dy = Math.abs(((n / NX) | 0) - gj); return dx + dy - 0.5858 * Math.min(dx, dy); };
+  gScore[s] = 0; heap.push(s, h(s));
+  while (heap.size) {
+    const n = heap.pop();
+    if (closed[n]) continue;
+    closed[n] = 1;
+    if (n === g) break;
+    const ci = n % NX, cj = (n / NX) | 0, gn = gScore[n];
+    for (let k = 0; k < 8; k++) {
+      const di = WDIRS[k][0], dj = WDIRS[k][1], i = ci + di, j = cj + dj;
+      if (i < 0 || i >= NX || j < 0 || j >= NY) continue;
+      const m = j * NX + i;
+      if (closed[m] || !free[m]) continue;
+      if (di && dj && (!free[cj * NX + i] || !free[j * NX + ci])) continue;
+      const ng = gn + WDIRS[k][2];
+      if (ng < gScore[m]) { gScore[m] = ng; came[m] = n; heap.push(m, ng + h(m)); }
+    }
+  }
+  if (!closed[g]) return null;
+  const path = [];
+  for (let n = g; n >= 0; n = came[n]) { path.push(n); if (n === s) break; }
+  path.reverse();
+  return path;
+}
+function simNavTarget(w, tgt, ctx, rects, dt) {
+  const goal = w.navGoal;
+  if (!goal || goal.x !== tgt.x || goal.y !== tgt.y) { w.navGoal = { x: tgt.x, y: tgt.y }; w.path = null; w.pathI = 0; w.navT = 0; }
+  w.navT -= dt;
+  if (w.navT <= 0) {
+    w.navT = 0.2;
+    if (wClearLine(w.x, w.y, tgt.x, tgt.y, 9, ctx.walls, rects)) w.path = null;
+    else if (!w.path) {
+      if (!ctx.wNavGrid) ctx.wNavGrid = wBuildGrid(ctx.walls, ctx.props, 9);
+      w.path = wFindPath(ctx.wNavGrid, w.x, w.y, tgt.x, tgt.y);
+      w.pathI = 0;
+    }
+  }
+  if (!w.path || w.path.length < 2) return tgt;
+  while (w.pathI < w.path.length - 1) {
+    const n = w.path[w.pathI];
+    if (Math.hypot(w.x - wCellX(n % WNAV.NX), w.y - wCellY((n / WNAV.NX) | 0)) < 5) w.pathI++; else break;
+  }
+  if (w.pathI >= w.path.length - 1) return tgt;
+  const n = w.path[w.pathI];
+  return { x: wCellX(n % WNAV.NX), y: wCellY((n / WNAV.NX) | 0) };
+}
+
 function simWardens(ctx, dyn, seconds, dt = 0.05) {
   const ws = dyn.wardens.map((w) => ({
+    name: w.name, navGoal: null, navT: 0, path: null, pathI: 0, stuckN: 0,
     x: w.x, y: w.y, angle: w.angle, state: w.state, suspicion: w.suspicion, wp: w.wp, dir: w.dir, pause: w.pause,
     inv: w.inv ? { x: w.inv.x, y: w.inv.y } : null, invT: w.invT, lastSeen: w.lastSeen ? { x: w.lastSeen.x, y: w.lastSeen.y } : null,
     route: w.route, speed: w.speed, closed: w.closed, pauseAt: w.pauseAt, scan: w.scan, lox: w.lox, coneLen: w.coneLen, coneHalf: w.coneHalf,
     seenTimer: w.seenTimer, stuck: w.stuck, lastX: w.x, lastY: w.y,
   }));
   const plank = dyn.plank ? { ...dyn.plank } : null;
+  const bell = dyn.bell && dyn.bell.a && dyn.bell.b && dyn.bell.period > 0 ? { timer: dyn.bell.timer, period: dyn.bell.period, a: dyn.bell.a, b: dyn.bell.b } : null;
   const frames = [];
   const steps = Math.ceil(seconds / dt);
   for (let s = 0; s <= steps; s++) {
@@ -346,6 +456,14 @@ function simWardens(ctx, dyn, seconds, dt = 0.05) {
     if (plank && plank.rolling) {
       plank.x += plank.dir * plank.speed * dt;
       if (plank.x >= plank.x1) { plank.x = plank.x1; plank.dir = -1; } else if (plank.x <= plank.x0) { plank.x = plank.x0; plank.dir = 1; }
+    }
+    if (bell) {
+      bell.timer -= dt;
+      if (bell.timer <= 0) {
+        bell.timer += bell.period;
+        const a = ws.find((w) => w.name === bell.a), b = ws.find((w) => w.name === bell.b);
+        if (a && b) { const r = a.route; a.route = b.route; b.route = r; a.wp = 0; b.wp = 0; a.pause = 0.4; b.pause = 0.4; a.path = null; a.navGoal = null; a.navT = 0; a.stuckN = 0; b.path = null; b.navGoal = null; b.navT = 0; b.stuckN = 0; }
+      }
     }
     const rects = plank ? ctx.props.concat([plankRect(plank)]) : ctx.props;
     for (const w of ws) {
@@ -359,16 +477,18 @@ function simWardens(ctx, dyn, seconds, dt = 0.05) {
       if (w.state === 'WARY') {
         const t = w.inv;
         if (t) {
+          const steer = simNavTarget(w, t, ctx, rects, dt);
           const d = Math.hypot(t.x - w.x, t.y - w.y);
-          const a = Math.atan2(t.y - w.y, t.x - w.x);
+          const a = Math.atan2(steer.y - w.y, steer.x - w.x);
           w.angle = turnToward(w.angle, a, dt * 4.2);
           if (d > 12) {
-            const pos = { x: w.x + Math.cos(a) * 52 * dt, y: w.y + Math.sin(a) * 52 * dt };
+            const step = 52 * dt;
+            const pos = { x: w.x + Math.cos(a) * step, y: w.y + Math.sin(a) * step };
             resolveCircle(pos, 9, ctx.walls, rects);
             w.x = pos.x; w.y = pos.y;
-            if (Math.hypot(w.x - w.lastX, w.y - w.lastY) < 2) w.stuck += dt; else w.stuck = 0;
-            if (w.stuck > 1.1) { w.inv = null; w.stuck = 0; }
-          } else { w.inv = null; w.invT = 1.6; }
+            if (Math.hypot(w.x - w.lastX, w.y - w.lastY) < step * 0.35) w.stuck += dt; else w.stuck = 0;
+            if (w.stuck > 1.1) { w.inv = null; w.stuck = 0; w.path = null; w.navGoal = null; }
+          } else { w.inv = null; w.invT = 1.6; w.path = null; w.navGoal = null; }
         } else {
           w.invT -= dt; w.scan += dt; w.angle += Math.sin(w.scan * 2.2) * dt * 1.4;
           w.suspicion = Math.max(0, w.suspicion - 15 * dt);
@@ -380,18 +500,30 @@ function simWardens(ctx, dyn, seconds, dt = 0.05) {
       if (!w.route || !w.route.length) continue;
       if (w.pause > 0) { w.pause -= dt; w.scan += dt; w.angle += Math.sin(w.scan * 2.5) * dt * 0.9; continue; }
       const wp = w.route[((w.wp % w.route.length) + w.route.length) % w.route.length];
+      const steer = simNavTarget(w, wp, ctx, rects, dt);
       const d = Math.hypot(wp.x - w.x, wp.y - w.y);
-      const a = Math.atan2(wp.y - w.y, wp.x - w.x);
+      const a = Math.atan2(steer.y - w.y, steer.x - w.x);
       w.angle = turnToward(w.angle, a, dt * 3.6);
       if (d < 4) {
-        w.pause = w.pauseAt;
+        w.pause = w.pauseAt; w.stuckN = 0; w.path = null; w.navGoal = null;
         if (w.closed) w.wp = (w.wp + 1) % w.route.length;
         else { if (w.wp + w.dir >= w.route.length || w.wp + w.dir < 0) w.dir *= -1; w.wp += w.dir; }
         continue;
       }
-      const pos = { x: w.x + Math.cos(a) * w.speed * dt, y: w.y + Math.sin(a) * w.speed * dt };
+      const step = w.speed * dt;
+      const pos = { x: w.x + Math.cos(a) * step, y: w.y + Math.sin(a) * step };
       resolveCircle(pos, 9, ctx.walls, rects);
       w.x = pos.x; w.y = pos.y;
+      if (Math.hypot(w.x - w.lastX, w.y - w.lastY) < step * 0.35) w.stuck += dt; else w.stuck = 0;
+      if (w.stuck > 0.7) {
+        w.stuck = 0; w.stuckN++; w.path = null; w.navGoal = null; w.navT = 0;
+        if (w.stuckN >= 3) {
+          w.stuckN = 0; w.pause = 0.3;
+          if (w.closed) w.wp = (w.wp + 1) % w.route.length;
+          else { if (w.wp + w.dir >= w.route.length || w.wp + w.dir < 0) w.dir *= -1; w.wp += w.dir; }
+          continue;
+        }
+      }
       w.lastX = w.x; w.lastY = w.y;
     }
   }
@@ -732,7 +864,7 @@ exit:{x:s.exit.x,y:s.exit.y},
 eye:s.systems.brassEye?{x:s.systems.brassEye.x,y:s.systems.brassEye.y,r:s.systems.brassEye.r,cooldown:s.systems.brassEye.cooldown,calls:s.systems.brassEye.calls}:null,
 plank:s.systems.gangplank?{x:s.systems.gangplank.x,y:s.systems.gangplank.y,w:s.systems.gangplank.w,h:s.systems.gangplank.h,x0:s.systems.gangplank.x0,x1:s.systems.gangplank.x1,dir:s.systems.gangplank.dir,speed:s.systems.gangplank.speed,rolling:s.systems.gangplank.rolling}:null,
 rain:s.systems.rain?{phase:s.systems.rain.phase,timer:s.systems.rain.timer}:null,
-bell:s.systems.ferryBell?{timer:s.systems.ferryBell.timer,mask:s.systems.ferryBell.maskRemaining}:null,
+bell:s.systems.ferryBell?{timer:s.systems.ferryBell.timer,mask:s.systems.ferryBell.maskRemaining,a:s.systems.ferryBell.a,b:s.systems.ferryBell.b,period:s.systems.ferryBell.period}:null,
 ld:s.systems.ledgerDesk?{banked:s.systems.ledgerDesk.banked,bellRings:s.systems.ledgerDesk.bellRings}:null,
 ll:s.systems.lampLighter?{name:s.systems.lampLighter.name,relit:s.systems.lampLighter.relit||0}:null
 }})()`;
@@ -740,6 +872,7 @@ ll:s.systems.lampLighter?{name:s.systems.lampLighter.name,relit:s.systems.lampLi
 const STATIC = `(()=>{const s=window.__game.getState();const c=document.querySelector('canvas');const r=c.getBoundingClientRect();return {
 walls:s.walls.map(w=>[w.x1,w.y1,w.x2,w.y2]),
 props:s.props.map(p=>[p.x-p.w/2,p.y-p.h/2,p.w,p.h]),
+rooms:s.rooms.map(r=>({x:r.x,y:r.y,w:r.w,h:r.h,doors:(r.doors||[]).map(d=>({side:d.side,at:d.at,width:d.width||46,exit:!!d.exit}))})),
 rect:[r.left,r.top,r.width,r.height]}})()`;
 
 const KEYINFO = {

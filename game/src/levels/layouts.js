@@ -29,7 +29,7 @@ function doorsFor(col, row, cols, rows) {
   if (col > 0) d.push(door('w', rows[row].y + rows[row].h / 2));
   if (col < cols - 1) d.push(door('e', rows[row].y + rows[row].h / 2));
   if (row > 0) d.push(door('n', COLS[col].x + COLS[col].w / 2));
-  if (row < rows - 1) d.push(door('s', COLS[col].x + COLS[col].w / 2));
+  if (row < rows.length - 1) d.push(door('s', COLS[col].x + COLS[col].w / 2));
   return d;
 }
 
