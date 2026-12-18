@@ -184,7 +184,7 @@ function forecastState() {
   const s = base(42, 'forecast', 58.4);
   const p = s.player;
   p.x = 614;
-  p.y = 290;
+  p.y = 278;
   p.angle = Math.PI;
   p.lamplight = 'hush';
   p.sneaking = true;
@@ -195,7 +195,7 @@ function forecastState() {
   s.ledgers = { taken: 0, banked: 0, paid: 0, lost: 0 };
   s.systems.sternGate.progress = 0;
   s.systems.sternGate.open = false;
-  s.hushBadgeOffset = { dx: 68, dy: -46 };
+  s.hushBadgeOffset = { dx: 72, dy: -50 };
 
   s.alarmPercentOverride = 4;
   s.alarmFillOverride = 1;
@@ -230,7 +230,7 @@ function alarmState() {
   const s = base(43, 'alarm', 47.2);
   const p = s.player;
   p.x = 525;
-  p.y = 306;
+  p.y = 290;
   p.angle = Math.PI;
   p.lamplight = 'half';
   p.sneaking = false;
@@ -272,7 +272,7 @@ function alarmState() {
   wardenAt(s, 'OSWIN', {
     x: 350, y: 296, angle: 0, state: 'SEEN', suspicion: 100, seenTimer: 3.6,
     coneRed: true, bubble: BUBBLES.seen, bubbleTimer: 2.6, bubblePlace: 'left',
-    lastSeen: { x: 525, y: 306 },
+    lastSeen: { x: 525, y: 290 },
   });
   wardenAt(s, 'MERRICK', {
     x: 694, y: 346, angle: -Math.PI / 2, state: 'WARY', suspicion: 42,

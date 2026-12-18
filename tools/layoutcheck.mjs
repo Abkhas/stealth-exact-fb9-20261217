@@ -45,9 +45,9 @@ const PAGE_FN = `(async () => {
   add('hint', L.hintRect(ctx, s), 'plate');
   // Player.
   const p = s.player;
-  add('player:ring', { x: p.x - 22.2, y: p.y - 22.2, w: 44.4, h: 44.4 }, 'player');
+  add('player:ring', { x: p.x - 33.5, y: p.y - 33.5, w: 67, h: 67 }, 'player');
   const yw = measure(ctx, 'YOU', { size: 10.5, weight: 'bold' });
-  add('player:YOU', { x: p.x - yw / 2 - 7, y: p.y + 25, w: yw + 14, h: 17 }, 'player');
+  add('player:YOU', { x: p.x - yw / 2 - 7, y: p.y + 36, w: yw + 14, h: 17 }, 'player');
   for (const b of badgeList(ctx, s)) add('badge:' + b.text, b, 'player');
   // Wardens.
   for (const w of s.wardens) {

@@ -95,9 +95,9 @@ export function labelRects(ctx, state) {
 export function actorRects(ctx, state, skipName = null) {
   const out = [];
   const p = state.player;
-  out.push({ x: p.x - 22.2, y: p.y - 22.2, w: 44.4, h: 44.4 });
+  out.push({ x: p.x - 33.5, y: p.y - 33.5, w: 67, h: 67 });
   const yw = measure(ctx, 'YOU', { size: 10.5, weight: 'bold' });
-  out.push({ x: p.x - yw / 2 - 7, y: p.y + 25, w: yw + 14, h: 17 });
+  out.push({ x: p.x - yw / 2 - 7, y: p.y + 36, w: yw + 14, h: 17 });
   for (const b of badgeList(ctx, state)) out.push({ x: b.x, y: b.y, w: b.w, h: b.h });
   for (const w of state.wardens) {
     const st = wardenStack(ctx, w);

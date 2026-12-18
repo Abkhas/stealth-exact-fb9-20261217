@@ -41,12 +41,12 @@ export function badgeList(ctx, state) {
     const h = 22;
     out.push({ text, cx, cy, x: cx - w / 2, y: cy - h / 2, w, h, color, bg, size });
   };
-  if (seen) add('SEEN', p.x, p.y + 58, COLORS.alarm, 'rgba(58,20,24,0.96)', 11.5);
-  else if (clatter) add('CLATTER', p.x, p.y - 36, COLORS.amber, 'rgba(40,28,12,0.95)', 11);
+  if (seen) add('SEEN', p.x, p.y + 70, COLORS.alarm, 'rgba(58,20,24,0.96)', 11.5);
+  else if (clatter) add('CLATTER', p.x, p.y - 48, COLORS.amber, 'rgba(40,28,12,0.95)', 11);
   if (showHush) {
     const off = state.hushBadgeOffset;
     const hx = off ? p.x + off.dx : p.x;
-    const hy = off ? p.y + off.dy : p.y + 56;
+    const hy = off ? p.y + off.dy : p.y + 66;
     add('IN THE HUSH', hx, hy, COLORS.green, 'rgba(18,34,22,0.94)', 10.5);
   }
   return out;

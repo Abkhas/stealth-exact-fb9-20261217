@@ -15,71 +15,71 @@ function drawPlayer(ctx, state) {
   ctx.save();
   // Ground shadow.
   ctx.beginPath();
-  ctx.ellipse(p.x + 2, p.y + 5, 16, 11, 0, 0, Math.PI * 2);
+  ctx.ellipse(p.x + 3, p.y + 7.5, 24, 16.5, 0, 0, Math.PI * 2);
   ctx.fillStyle = 'rgba(18,12,8,0.32)';
   ctx.fill();
-  // Accent ring (lamplight state).
+  // Accent ring (lamplight state), 67 px outer: 2x the old 33 px figure.
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, 29, 0, Math.PI * 2);
   ctx.strokeStyle = 'rgba(12,8,6,0.85)';
-  ctx.lineWidth = 6.4;
+  ctx.lineWidth = 9;
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+  ctx.arc(p.x, p.y, 29, 0, Math.PI * 2);
   ctx.strokeStyle = pal.ring;
-  ctx.lineWidth = 3.4;
+  ctx.lineWidth = 4.6;
   ctx.stroke();
   if (p.sneaking) {
     ctx.beginPath();
-    ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
-    ctx.setLineDash([4, 5]);
+    ctx.arc(p.x, p.y, 29, 0, Math.PI * 2);
+    ctx.setLineDash([5.5, 6.5]);
     ctx.strokeStyle = 'rgba(255,255,255,0.85)';
-    ctx.lineWidth = 1.6;
+    ctx.lineWidth = 2;
     ctx.stroke();
     ctx.setLineDash([]);
   }
-  // Body: dark cloak with a white outline.
-  const bob = p.moving ? Math.sin(p.walkPhase) * 1.2 : Math.sin(t * 2.2) * 0.6;
+  // Body: dark cloak with a white outline, 46 px outer.
+  const bob = p.moving ? Math.sin(p.walkPhase) * 1.8 : Math.sin(t * 2.2) * 0.9;
   const bx = p.x;
   const by = p.y + bob;
-  circle(ctx, bx, by, 14, pal.body, '#ffffff', 2.8);
+  circle(ctx, bx, by, 21, pal.body, '#ffffff', 3.8);
   // Shoulder accent arc.
   ctx.beginPath();
-  ctx.arc(bx, by, 11, p.angle - 1.1, p.angle + 1.1);
+  ctx.arc(bx, by, 16.5, p.angle - 1.1, p.angle + 1.1);
   ctx.strokeStyle = pal.ring;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 4.2;
   ctx.lineCap = 'round';
   ctx.stroke();
   // Hood / head.
-  circle(ctx, bx + Math.cos(p.angle) * 2.5, by + Math.sin(p.angle) * 2.5, 7.4, pal.hood, 'rgba(255,255,255,0.9)', 1.8);
+  circle(ctx, bx + Math.cos(p.angle) * 3.8, by + Math.sin(p.angle) * 3.8, 11, pal.hood, 'rgba(255,255,255,0.9)', 2.4);
   // Eye glints along facing.
   const ex = Math.cos(p.angle);
   const ey = Math.sin(p.angle);
   const nx = -ey;
   const ny = ex;
-  circle(ctx, bx + ex * 6 + nx * 3, by + ey * 6 + ny * 3, 1.7, '#ffffff');
-  circle(ctx, bx + ex * 6 - nx * 3, by + ey * 6 - ny * 3, 1.7, '#ffffff');
+  circle(ctx, bx + ex * 9 + nx * 4.5, by + ey * 9 + ny * 4.5, 2.4, '#ffffff');
+  circle(ctx, bx + ex * 9 - nx * 4.5, by + ey * 9 - ny * 4.5, 2.4, '#ffffff');
   // Facing point.
   ctx.beginPath();
-  ctx.moveTo(bx + ex * 21, by + ey * 21);
-  ctx.lineTo(bx + ex * 14 + nx * 5, by + ey * 14 + ny * 5);
-  ctx.lineTo(bx + ex * 14 - nx * 5, by + ey * 14 - ny * 5);
+  ctx.moveTo(bx + ex * 31.5, by + ey * 31.5);
+  ctx.lineTo(bx + ex * 21 + nx * 7.5, by + ey * 21 + ny * 7.5);
+  ctx.lineTo(bx + ex * 21 - nx * 7.5, by + ey * 21 - ny * 7.5);
   ctx.closePath();
   ctx.fillStyle = pal.ring;
   ctx.fill();
   ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 2;
   ctx.stroke();
   // YOU tag.
   const tag = 'YOU';
   const tw = measure(ctx, tag, { size: 10.5, weight: 'bold' });
-  roundRectPath(ctx, p.x - tw / 2 - 7, p.y + 25, tw + 14, 17, 4);
+  roundRectPath(ctx, p.x - tw / 2 - 7, p.y + 36, tw + 14, 17, 4);
   ctx.fillStyle = 'rgba(10,14,16,0.92)';
   ctx.fill();
   ctx.strokeStyle = pal.ring;
   ctx.lineWidth = 1.6;
   ctx.stroke();
-  label(ctx, tag, p.x, p.y + 37, { size: 10.5, weight: 'bold', color: '#ffffff', align: 'center' });
+  label(ctx, tag, p.x, p.y + 48, { size: 10.5, weight: 'bold', color: '#ffffff', align: 'center' });
   ctx.restore();
 }
 
