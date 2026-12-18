@@ -1,139 +1,101 @@
-// NEXT MOVE: one concrete instruction with exact prices, risk and loss.
-import { LEDGER } from '../config.js';
+// NEXT MOVE: numbered, priced options with the exact seen % and loss for each choice.
+import { LEDGER, TOOLS } from '../config.js';
 import { dist } from '../util/math.js';
-import { nearestDesk, nearestDeskAny } from '../items/ledgers.js';
-import { nearestLoose } from '../items/loot.js';
+import { nearestDesk, nearestDeskAny, nearestLoose, isDecoy } from '../items/ledgers.js';
 import { nearestLitLamp } from './lamplight.js';
 import { gateNeedsPrize } from './sternGate.js';
+import { exposureAt, currentExposure } from './detection.js';
+
+function opt(n, action, price, seenPct, loss, detail, tone) {
+  return { n, action, price, seenPct, loss, detail, tone };
+}
+
+const PICK_PRICE = TOOLS.find((t) => t.id === 'pick')?.price ?? 75;
+
+function deskSeen(state, desk, secs = 0.8) {
+  if (!desk) return 0;
+  return exposureAt(state, desk.x, desk.y, secs, 'hush', true);
+}
 
 export function nextMove(state) {
   if (state.nextMoveOverride) return state.nextMoveOverride;
   const p = state.player;
   const carried = state.carried;
-  const gate = state.systems.sternGate;
-  const gateOpen = gate && gate.open && state.seenLock <= 0;
-
-  if (gateOpen) {
-    return {
-      key: 'GATE',
-      title: 'NEXT MOVE',
-      action: carried ? `CARRY $${carried.value} OUT THE STERN GATE` : 'SLIP OUT THE STERN GATE',
-      lines: [
-        carried
-          ? `STERN GATE is open · a catch before the threshold loses all $${carried.value}`
-          : 'STERN GATE is open · step through the cyan arch to finish',
-      ],
-      tone: 'cyan',
-    };
-  }
-
-  const desk = nearestDesk(state, 54);
-  if (carried && desk) {
-    return {
-      key: 'BANK',
-      title: 'NEXT MOVE',
-      action: 'BANK OR CARRY',
-      lines: [
-        `BANK $${LEDGER.bank} · safe · desk bell raises every WARY warden +${LEDGER.bellRise}%`,
-        `CARRY $${LEDGER.carry} · to the STERN GATE · a catch loses all $${LEDGER.carry}`,
-      ],
-      tone: 'gold',
-    };
-  }
+  const gateSeen = Math.max(exposureAt(state, state.exit.x, state.exit.y, 0.8, 'hush', true), currentExposure(state, 0.8));
+  const desk = nearestDeskAny(state);
 
   if (carried) {
-    const any = nearestDeskAny(state);
-    const dDesk = any ? dist(p.x, p.y, any.x, any.y) : Infinity;
+    const dDesk = desk ? dist(p.x, p.y, desk.x, desk.y) : Infinity;
     const dGate = dist(p.x, p.y, state.exit.x, state.exit.y);
-    if (dGate <= dDesk) {
-      return {
-        key: 'CARRY',
-        title: 'NEXT MOVE',
-        action: `CARRY $${carried.value} TO THE STERN GATE`,
-        lines: [
-          `CARRY $${carried.value} · a catch loses all $${carried.value}`,
-          `BANK $${LEDGER.bank} · safe · desk bell raises every WARY warden +${LEDGER.bellRise}%`,
-        ],
-        tone: 'gold',
-      };
-    }
-    return {
-      key: 'BANK',
-      title: 'NEXT MOVE',
-      action: `BANK $${LEDGER.bank} AT THE LEDGER DESK`,
-      lines: [
-        `BANK $${LEDGER.bank} · safe · desk bell raises every WARY warden +${LEDGER.bellRise}%`,
-        `CARRY $${LEDGER.carry} · to the STERN GATE · a catch loses all $${LEDGER.carry}`,
-      ],
-      tone: 'gold',
-    };
+    const bankOpt = opt(0, 'BANK', LEDGER.bank, deskSeen(state, desk), 0, `safe · desk bell +${LEDGER.bellRise}% WARY`, 'green');
+    const carryOpt = opt(0, 'CARRY', LEDGER.carry, gateSeen, LEDGER.carry, 'to STERN GATE · catch loses all', 'gold');
+    const first = dGate <= dDesk ? carryOpt : bankOpt;
+    const second = dGate <= dDesk ? bankOpt : carryOpt;
+    first.n = 1;
+    second.n = 2;
+    return { title: 'NEXT MOVE', options: [first, second] };
   }
 
-  const loose = nearestLoose(state, 32);
-  if (loose) {
-    return {
-      key: 'TAKE',
-      title: 'NEXT MOVE',
-      action: `TAKE ${loose.name ?? 'LOOSE SILVER'} +$${loose.value ?? 0}`,
-      lines: ['Loose silver is safe the moment you lift it.', 'E takes it · no desk bell, no risk.'],
-      tone: 'gold',
-    };
-  }
-
-  const sealed = nearestDesk(state, 54);
+  const sealed = nearestDesk(state, 58);
   if (sealed && sealed.ledger === 'sealed') {
+    const seen = deskSeen(state, sealed);
     if (sealed.locked) {
       return {
-        key: 'PICK',
         title: 'NEXT MOVE',
-        action: 'HOLD E TO PICK THE LOCK',
-        lines: [
-          `Locked ledger · hold E 1.2s with a Pick ($${75})`,
-          `Then BANK $${LEDGER.bank} safe or CARRY $${LEDGER.carry} to the gate`,
+        options: [
+          opt(1, 'PICK LOCK', PICK_PRICE, seen, LEDGER.carry, `hold E 1.2s · Pick $${PICK_PRICE}`, 'gold'),
+          opt(2, 'WAIT', 0, currentExposure(state, 0.8), 0, 'let the cone pass · hold hush', 'cyan'),
         ],
-        tone: 'gold',
       };
     }
     return {
-      key: 'TAKE',
       title: 'NEXT MOVE',
-      action: 'E · TAKE THE SEALED LEDGER',
-      lines: [
-        `Then BANK $${LEDGER.bank} safe or CARRY $${LEDGER.carry} to the STERN GATE`,
-        `A catch while carrying loses all $${LEDGER.carry}`,
+      options: [
+        opt(1, 'TAKE LEDGER', LEDGER.carry, seen, LEDGER.carry, `then BANK $${LEDGER.bank} or CARRY $${LEDGER.carry}`, 'gold'),
+        opt(2, 'WAIT', 0, currentExposure(state, 0.8), 0, 'let the cone pass · hold hush', 'cyan'),
       ],
-      tone: 'gold',
     };
   }
 
-  if (nearestLitLamp(state, 38)) {
+  const loose = nearestLoose(state, 34);
+  if (loose) {
+    const seen = exposureAt(state, loose.x, loose.y, 0.8, 'hush', true);
     return {
-      key: 'LAMP',
       title: 'NEXT MOVE',
-      action: 'E · PINCH THE TIDE LAMP',
-      lines: ['A dark lamp hides you from its pool.', 'The lamp-lighter relights it on his rounds.'],
-      tone: 'gold',
+      options: [
+        opt(1, `TAKE ${(loose.name ?? 'SILVER').toUpperCase()}`, loose.value ?? 0, seen, 0, 'safe the moment you lift it', 'green'),
+        opt(2, 'SNEAK TO LEDGER', LEDGER.carry, deskSeen(state, desk), LEDGER.carry, `take ledger · BANK $${LEDGER.bank} or CARRY $${LEDGER.carry}`, 'gold'),
+      ],
+    };
+  }
+
+  if (nearestLitLamp(state, 40)) {
+    return {
+      title: 'NEXT MOVE',
+      options: [
+        opt(1, 'PINCH LAMP', 0, currentExposure(state, 0.8), 0, 'dark hides you from its pool', 'cyan'),
+        opt(2, 'SNEAK TO LEDGER', LEDGER.carry, deskSeen(state, desk), LEDGER.carry, `take ledger · BANK $${LEDGER.bank} or CARRY $${LEDGER.carry}`, 'gold'),
+      ],
     };
   }
 
   if (gateNeedsPrize(state)) {
     return {
-      key: 'SNEAK',
       title: 'NEXT MOVE',
-      action: 'FIND THE SEALED TIDE LEDGER',
-      lines: [
-        'The STERN GATE stays shut until the ledger is lifted.',
-        `BANK $${LEDGER.bank} safe or CARRY $${LEDGER.carry} to the gate`,
+      options: [
+        opt(1, 'GO TO LEDGER DESK', LEDGER.carry, deskSeen(state, desk), LEDGER.carry, 'gate stays shut until ledger is lifted', 'gold'),
+        opt(2, 'HOLD HUSH', 0, currentExposure(state, 0.8), 0, 'stay out of every cone', 'cyan'),
       ],
-      tone: 'gold',
     };
   }
 
   return {
-    key: 'SNEAK',
     title: 'NEXT MOVE',
-    action: 'STAY IN THE HUSH',
-    lines: ['Keep crates or dark between you and every cone.', 'Watch the ferry bell and the rain forecast.'],
-    tone: 'gold',
+    options: [
+      opt(1, 'GO TO LEDGER DESK', LEDGER.carry, deskSeen(state, desk), LEDGER.carry, `take it · BANK $${LEDGER.bank} or CARRY $${LEDGER.carry}`, 'gold'),
+      opt(2, 'HOLD HUSH', 0, currentExposure(state, 0.8), 0, 'stay out of every cone', 'cyan'),
+    ],
   };
 }
+
+export { isDecoy };

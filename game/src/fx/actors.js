@@ -1,241 +1,224 @@
-// Harbor objects and actors: gangplank, brass eye, named wardens and the player.
-import { COLORS, PLAY } from '../config.js';
-import { circle, label, roundRectPath, setFont, measure } from '../util/draw.js';
-import { lanternPos } from '../world/patrol.js';
-import { wardenStateText } from '../systems/suspicion.js';
+// Player and warden figures with outlines, state rings, names and state chips.
+import { COLORS as C, PLAY, WARY_DECAY } from '../config.js';
+import { roundRectPath, label, measure, circle } from '../util/draw.js';
 
-export function drawActors(ctx, state) {
-  drawGangplank(ctx, state);
-  drawBrassEye(ctx, state);
-  for (const w of state.wardens) drawWarden(ctx, w);
-  drawPlayer(ctx, state);
-}
-
-function drawGangplank(ctx, state) {
-  const g = state.systems.gangplank;
-  if (!g) return;
-  const bob = Math.sin(g.bob) * 1.2;
-  const x = g.x - g.w / 2;
-  const y = g.y - g.h / 2 + bob;
-  ctx.save();
-  // rail
-  ctx.lineCap = 'round';
-  ctx.strokeStyle = '#1a130e';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(g.x0 - 14, g.y);
-  ctx.lineTo(g.x1 + 14, g.y);
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(216,184,120,0.6)';
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.strokeStyle = 'rgba(216,184,120,0.35)';
-  ctx.lineWidth = 1;
-  for (let tx = g.x0 - 12; tx <= g.x1 + 12; tx += 12) {
-    ctx.beginPath();
-    ctx.moveTo(tx, g.y - 4);
-    ctx.lineTo(tx, g.y + 4);
-    ctx.stroke();
-  }
-  ctx.lineCap = 'butt';
-
-  // shadow and body
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
-  roundRectPath(ctx, x + 2, y + 5, g.w, g.h, 3);
-  ctx.fill();
-  ctx.fillStyle = '#4a3524';
-  roundRectPath(ctx, x, y, g.w, g.h, 3);
-  ctx.fill();
-  ctx.strokeStyle = COLORS.gold;
-  ctx.lineWidth = 1.6;
-  ctx.stroke();
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
-  ctx.fillRect(x + 3, y + 2, g.w - 6, 3);
-  ctx.strokeStyle = 'rgba(0,0,0,0.36)';
-  ctx.lineWidth = 1;
-  for (let px = x + 10; px < x + g.w - 4; px += 10) {
-    ctx.beginPath();
-    ctx.moveTo(px + 0.5, y + 2);
-    ctx.lineTo(px + 0.5, y + g.h - 2);
-    ctx.stroke();
-  }
-  // iron end caps
-  ctx.fillStyle = '#241a12';
-  ctx.fillRect(x, y, 5, g.h);
-  ctx.fillRect(x + g.w - 5, y, 5, g.h);
-  ctx.fillStyle = COLORS.paleGold;
-  for (const [bx, by] of [[x + 2.5, y + 6], [x + 2.5, y + g.h - 6], [x + g.w - 2.5, y + 6], [x + g.w - 2.5, y + g.h - 6]]) {
-    ctx.beginPath();
-    ctx.arc(bx, by, 1.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  // slide direction chevrons
-  ctx.strokeStyle = 'rgba(255,190,90,0.75)';
-  ctx.lineWidth = 1.6;
-  const dir = g.dir >= 0 ? 1 : -1;
-  for (let i = 0; i < 2; i++) {
-    const cx = dir > 0 ? g.x + g.w / 2 + 9 + i * 7 : g.x - g.w / 2 - 9 - i * 7;
-    ctx.beginPath();
-    ctx.moveTo(cx - dir * 3, g.y - 4);
-    ctx.lineTo(cx + dir * 1, g.y);
-    ctx.lineTo(cx - dir * 3, g.y + 4);
-    ctx.stroke();
-  }
-  // label
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,0.92)';
-  ctx.shadowBlur = 4;
-  label(ctx, 'GANGPLANK', g.x, g.y - g.h / 2 - 8, {
-    size: 8.6,
-    weight: 'bold',
-    color: COLORS.gold,
-    align: 'center',
-    spacing: 1.1,
-  });
-  ctx.restore();
-  ctx.restore();
-}
-
-function drawBrassEye(ctx, state) {
-  const eye = state.systems.brassEye;
-  if (!eye) return;
-  ctx.save();
-  ctx.setLineDash([3, 4]);
-  ctx.strokeStyle = 'rgba(255,190,90,0.2)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(eye.x, eye.y, eye.r, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-  const flash = state.brassEyeFlash > 0;
-  if (eye.cooldown > 0 && !flash) {
-    ctx.strokeStyle = 'rgba(126,231,135,0.3)';
-    ctx.beginPath();
-    ctx.arc(eye.x, eye.y, eye.r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - eye.cooldown / eye.period));
-    ctx.stroke();
-  }
-  circle(ctx, eye.x, eye.y, 10, '#2a1d12', flash ? COLORS.alarm : COLORS.amber, 1.6);
-  circle(ctx, eye.x, eye.y, 5, flash ? COLORS.alarm : COLORS.amberBright);
-  circle(ctx, eye.x, eye.y, 2.2, '#1a120c');
-  if (flash) {
-    ctx.strokeStyle = `rgba(255,90,106,${Math.min(1, state.brassEyeFlash / 1.2) * 0.7})`;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(eye.x, eye.y, 14 + (2.4 - Math.min(2.4, state.brassEyeFlash)) * 6, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-function drawWarden(ctx, w) {
-  const lp = lanternPos(w);
-  const seen = w.state === 'SEEN';
-  const wary = w.state === 'WARY';
-  const edge = seen ? COLORS.alarm : wary ? COLORS.amber : COLORS.gold;
-  ctx.save();
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.42)';
-  ctx.beginPath();
-  ctx.ellipse(w.x, w.y + 8, 11, 4.5, 0, 0, Math.PI * 2);
-  ctx.fill();
-  // body
-  circle(ctx, w.x, w.y, 10, seen ? '#4a1c20' : '#2b211b', edge, 1.7);
-  circle(ctx, w.x, w.y, 4.4, seen ? '#6b2a30' : '#3b2d24');
-  // coat shoulders
-  ctx.strokeStyle = edge;
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.moveTo(w.x, w.y);
-  ctx.lineTo(w.x + Math.cos(w.angle) * 10, w.y + Math.sin(w.angle) * 10);
-  ctx.stroke();
-  // lantern glow
-  const g = ctx.createRadialGradient(lp.x, lp.y, 1, lp.x, lp.y, 20);
-  g.addColorStop(0, seen ? 'rgba(255,90,106,0.6)' : 'rgba(255,200,110,0.6)');
-  g.addColorStop(1, seen ? 'rgba(255,90,106,0)' : 'rgba(255,190,90,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(lp.x, lp.y, 20, 0, Math.PI * 2);
-  ctx.fill();
-  circle(ctx, lp.x, lp.y, 4, seen ? COLORS.alarm : COLORS.amberBright, '#4a3218', 1);
-  if (seen) {
-    ctx.strokeStyle = 'rgba(255,90,106,0.85)';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.arc(w.x, w.y, 14, 0, Math.PI * 2);
-    ctx.stroke();
-  }
-  // name + state + timer pill below
-  let text = `${w.name} · ${wardenStateText(w)}`;
-  if (seen) text += ` · ${Math.max(0, w.seenTimer).toFixed(1)}s`;
-  else if (wary && w.bubbleTimer > 0) text += ` · ${Math.max(0, w.bubbleTimer).toFixed(1)}s`;
-  const size = 8.8;
-  setFont(ctx, size, { weight: 'bold' });
-  if ('letterSpacing' in ctx) ctx.letterSpacing = '0.4px';
-  const tw = measure(ctx, text, { size, weight: 'bold', spacing: 0.4 });
-  const bw = tw + 14;
-  const bh = 15;
-  let bx = w.x - bw / 2;
-  bx = Math.max(4, Math.min(PLAY.w - bw - 4, bx));
-  let by = w.y + 20;
-  if (by + bh > PLAY.h - 4) by = w.y - 20 - bh;
-  roundRectPath(ctx, bx, by, bw, bh, 4);
-  ctx.fillStyle = seen ? 'rgba(46,12,16,0.94)' : wary ? 'rgba(40,28,12,0.94)' : 'rgba(14,11,9,0.9)';
-  ctx.fill();
-  ctx.strokeStyle = seen ? 'rgba(255,90,106,0.8)' : wary ? 'rgba(255,190,90,0.75)' : 'rgba(122,98,56,0.65)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-  ctx.fillStyle = seen ? '#ffc2c8' : wary ? COLORS.amberBright : COLORS.cream;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(text, bx + bw / 2, by + bh / 2 + 0.6);
-  ctx.restore();
-}
+const LIGHT_ACCENT = {
+  hush: { ring: '#3ddc84', body: '#1f4a44', hood: '#0d2420' },
+  half: { ring: '#ffb020', body: '#4a3a1c', hood: '#241a08' },
+  lit: { ring: '#ff4d5e', body: '#5a2228', hood: '#2a0d12' },
+};
 
 function drawPlayer(ctx, state) {
   const p = state.player;
+  const pal = LIGHT_ACCENT[p.lamplight] ?? LIGHT_ACCENT.hush;
+  const t = state.time ?? 0;
   ctx.save();
-  // shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
+  // Ground shadow.
   ctx.beginPath();
-  ctx.ellipse(p.x, p.y + 8, 13, 5, 0, 0, Math.PI * 2);
+  ctx.ellipse(p.x + 2, p.y + 5, 16, 11, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(18,12,8,0.32)';
   ctx.fill();
-  // white outer outline for readability at small sizes
-  circle(ctx, p.x, p.y, 15.5, null, 'rgba(246,243,232,0.95)', 2.4);
-  // green ring
-  circle(ctx, p.x, p.y, 13, null, state.seenBadgeTimer > 0 ? '#a6f7ae' : COLORS.green, 2.1);
-  // body
-  circle(ctx, p.x, p.y, 10, '#1f3a28', COLORS.green, 1.8);
-  circle(ctx, p.x, p.y, 4.6, '#3f7a52');
-  // facing tick
-  ctx.strokeStyle = COLORS.paleGold;
-  ctx.lineWidth = 2.2;
+  // Accent ring (lamplight state).
   ctx.beginPath();
-  ctx.moveTo(p.x + Math.cos(p.angle) * 6, p.y + Math.sin(p.angle) * 6);
-  ctx.lineTo(p.x + Math.cos(p.angle) * 15.5, p.y + Math.sin(p.angle) * 15.5);
+  ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(12,8,6,0.85)';
+  ctx.lineWidth = 6.4;
   ctx.stroke();
-  ctx.fillStyle = COLORS.paleGold;
   ctx.beginPath();
-  ctx.arc(p.x + Math.cos(p.angle) * 16, p.y + Math.sin(p.angle) * 16, 2.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // carried ledger tucked at the side
-  if (state.carried) {
-    const a = p.angle + Math.PI / 2;
-    const bx = p.x + Math.cos(a) * 15;
-    const by = p.y + Math.sin(a) * 15;
-    ctx.save();
-    ctx.translate(bx, by);
-    ctx.rotate(p.angle);
-    roundRectPath(ctx, -6.5, -8, 13, 16, 2);
-    ctx.fillStyle = '#8a2f2f';
-    ctx.fill();
-    ctx.strokeStyle = '#f0d79a';
-    ctx.lineWidth = 1.3;
+  ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+  ctx.strokeStyle = pal.ring;
+  ctx.lineWidth = 3.4;
+  ctx.stroke();
+  if (p.sneaking) {
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 19, 0, Math.PI * 2);
+    ctx.setLineDash([4, 5]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.6;
     ctx.stroke();
-    ctx.fillStyle = '#f0d79a';
-    ctx.fillRect(-1.3, -8, 2.6, 16);
-    circle(ctx, 0, 0, 2.4, '#f0d79a', '#6b4a1e', 0.8);
-    ctx.restore();
+    ctx.setLineDash([]);
+  }
+  // Body: dark cloak with a white outline.
+  const bob = p.moving ? Math.sin(p.walkPhase) * 1.2 : Math.sin(t * 2.2) * 0.6;
+  const bx = p.x;
+  const by = p.y + bob;
+  circle(ctx, bx, by, 14, pal.body, '#ffffff', 2.8);
+  // Shoulder accent arc.
+  ctx.beginPath();
+  ctx.arc(bx, by, 11, p.angle - 1.1, p.angle + 1.1);
+  ctx.strokeStyle = pal.ring;
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  // Hood / head.
+  circle(ctx, bx + Math.cos(p.angle) * 2.5, by + Math.sin(p.angle) * 2.5, 7.4, pal.hood, 'rgba(255,255,255,0.9)', 1.8);
+  // Eye glints along facing.
+  const ex = Math.cos(p.angle);
+  const ey = Math.sin(p.angle);
+  const nx = -ey;
+  const ny = ex;
+  circle(ctx, bx + ex * 6 + nx * 3, by + ey * 6 + ny * 3, 1.7, '#ffffff');
+  circle(ctx, bx + ex * 6 - nx * 3, by + ey * 6 - ny * 3, 1.7, '#ffffff');
+  // Facing point.
+  ctx.beginPath();
+  ctx.moveTo(bx + ex * 21, by + ey * 21);
+  ctx.lineTo(bx + ex * 14 + nx * 5, by + ey * 14 + ny * 5);
+  ctx.lineTo(bx + ex * 14 - nx * 5, by + ey * 14 - ny * 5);
+  ctx.closePath();
+  ctx.fillStyle = pal.ring;
+  ctx.fill();
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  // YOU tag.
+  const tag = 'YOU';
+  const tw = measure(ctx, tag, { size: 10.5, weight: 'bold' });
+  roundRectPath(ctx, p.x - tw / 2 - 7, p.y + 25, tw + 14, 17, 4);
+  ctx.fillStyle = 'rgba(10,14,16,0.92)';
+  ctx.fill();
+  ctx.strokeStyle = pal.ring;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  label(ctx, tag, p.x, p.y + 37, { size: 10.5, weight: 'bold', color: '#ffffff', align: 'center' });
+  ctx.restore();
+}
+
+function wardenChip(w) {
+  if (w.state === 'SEEN') {
+    return { text: `SEEN 100% · ${Math.max(0, w.seenTimer).toFixed(1)}s`, color: '#ffd6da', bg: 'rgba(120,16,26,0.96)', border: C.alarm };
+  }
+  if (w.state === 'WARY') {
+    if ((w.beliefBusy ?? 0) > 0) {
+      return { text: `WARY ${Math.round(w.suspicion)}% · lured ${w.beliefBusy.toFixed(1)}s`, color: '#3a2408', bg: '#ffb020', border: '#7a4c08' };
+    }
+    const cools = Math.max(0, w.suspicion / WARY_DECAY);
+    return { text: `WARY ${Math.round(w.suspicion)}% · cools ${cools.toFixed(1)}s`, color: '#3a2408', bg: '#ffb020', border: '#7a4c08' };
+  }
+  return { text: 'ON ROUNDS', color: '#ffe9b0', bg: 'rgba(24,20,16,0.92)', border: C.border };
+}
+
+// Name, state chip and ?/! marker box for one warden; labelBelow flips the stack under the feet.
+export function wardenStack(ctx, w) {
+  const name = w.name ?? 'WARDEN';
+  const chip = wardenChip(w);
+  const nw = measure(ctx, name, { size: 11.5, weight: 'bold' });
+  const cw = measure(ctx, chip.text, { size: 10.5, weight: 'bold' });
+  const bw = Math.max(nw, cw + 14) + 12;
+  const by = w.y + (w.labelBelow ? 28 : -56);
+  // Marker sits above the stack, or beside the body when the stack would leave the board.
+  const topMy = w.y + (w.labelBelow ? 75 : -66);
+  const side = !w.labelBelow && topMy - 10 < PLAY.y;
+  return {
+    name,
+    chip,
+    nameX: w.x,
+    nameY: by + 11,
+    nameW: nw,
+    chipX: w.x - bw / 2,
+    chipY: by + 16,
+    chipW: bw,
+    chipH: 19,
+    chipText: chip.text,
+    markerX: side ? w.x + 32 : w.x,
+    markerY: side ? w.y - 4 : topMy,
+    markerR: 10,
+    hasMarker: w.state !== 'ON ROUNDS',
+  };
+}
+
+function drawWarden(ctx, state, w) {
+  const t = state.time ?? 0;
+  const ringColor = w.state === 'SEEN' ? C.alarm : w.state === 'WARY' ? C.amber : C.paleGold;
+  ctx.save();
+  // Shadow.
+  ctx.beginPath();
+  ctx.ellipse(w.x + 2, w.y + 5, 15, 10, 0, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(18,12,8,0.34)';
+  ctx.fill();
+  // State ring with suspicion arc.
+  ctx.beginPath();
+  ctx.arc(w.x, w.y, 17, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(10,8,6,0.9)';
+  ctx.lineWidth = 6.6;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(w.x, w.y, 17, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.max(0.08, w.suspicion / 100));
+  ctx.strokeStyle = ringColor;
+  ctx.lineWidth = 3.6;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  // Coat body.
+  circle(ctx, w.x, w.y, 12, '#2c3a52', '#ffffff', 2.6);
+  // Brass buttons.
+  circle(ctx, w.x, w.y + 2, 1.8, C.brass);
+  circle(ctx, w.x, w.y + 6, 1.8, C.brass);
+  // Broad hat.
+  const hx = w.x + Math.cos(w.angle) * 1.6;
+  const hy = w.y + Math.sin(w.angle) * 1.6;
+  circle(ctx, hx, hy, 8.2, '#141b2a', '#ffffff', 1.8);
+  ctx.beginPath();
+  ctx.arc(hx, hy, 5.4, 0, Math.PI * 2);
+  ctx.strokeStyle = C.brass;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  // Facing brim tick.
+  const ex = Math.cos(w.angle);
+  const ey = Math.sin(w.angle);
+  ctx.beginPath();
+  ctx.moveTo(hx + ex * 8, hy + ey * 8);
+  ctx.lineTo(hx + ex * 13, hy + ey * 13);
+  ctx.strokeStyle = ringColor;
+  ctx.lineWidth = 3.4;
+  ctx.lineCap = 'round';
+  ctx.stroke();
+  // Name and state chip above the head (or below the feet when labelBelow is set).
+  const st = wardenStack(ctx, w);
+  ctx.shadowColor = 'rgba(0,0,0,0.55)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+  label(ctx, st.name, st.nameX, st.nameY, {
+    size: 11.5,
+    weight: 'bold',
+    color: '#fff3d0',
+    align: 'center',
+    shadow: 'rgba(0,0,0,0.95)',
+  });
+  ctx.shadowColor = 'transparent';
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  roundRectPath(ctx, st.chipX, st.chipY, st.chipW, st.chipH, 5);
+  ctx.fillStyle = st.chip.bg;
+  ctx.fill();
+  ctx.strokeStyle = st.chip.border;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  label(ctx, st.chipText, w.x, st.chipY + 13.5, {
+    size: 10.5,
+    weight: 'bold',
+    color: st.chip.color,
+    align: 'center',
+  });
+  // Wary "?" or seen "!" marker.
+  if (st.hasMarker) {
+    const pulse = 1 + 0.12 * Math.sin(t * 9);
+    ctx.beginPath();
+    ctx.arc(st.markerX, st.markerY, 8.5 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = w.state === 'SEEN' ? C.alarm : C.amber;
+    ctx.fill();
+    ctx.strokeStyle = '#1a0d06';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    label(ctx, w.state === 'SEEN' ? '!' : '?', st.markerX, st.markerY + 4.5, {
+      size: 13,
+      weight: 'bold',
+      color: w.state === 'SEEN' ? '#fff' : '#2a1604',
+      align: 'center',
+    });
   }
   ctx.restore();
+}
+
+export function drawActors(ctx, state) {
+  drawPlayer(ctx, state);
+  for (const w of state.wardens) drawWarden(ctx, state, w);
 }

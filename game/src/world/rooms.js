@@ -1,13 +1,13 @@
-// Room wall generation: each room is a rectangle with door gaps on its sides.
+// Wall model for the single contiguous board: room walls with door gaps plus the
+// outer hull, the ring corridor walls, the hall openings and the stern-gate exit gap.
 const SIDES = ['n', 's', 'w', 'e'];
 
 function gapsForSide(room, side) {
   const gaps = [];
   for (const d of room.doors ?? []) {
     if (d.side !== side) continue;
-    const w = d.width ?? 46;
-    const at = d.at;
-    gaps.push([at - w / 2, at + w / 2]);
+    const w = d.width ?? 48;
+    gaps.push([d.at - w / 2, d.at + w / 2]);
   }
   gaps.sort((a, b) => a[0] - b[0]);
   return gaps;
@@ -27,9 +27,20 @@ function splitLine(a, b, gaps) {
   return out;
 }
 
+function addLine(walls, horizontal, fixed, a, b, gaps = []) {
+  for (const [s, e] of splitLine(a, b, gaps)) {
+    walls.push(
+      horizontal
+        ? { x1: s, y1: fixed, x2: e, y2: fixed, horizontal, side: 'hull' }
+        : { x1: fixed, y1: s, x2: fixed, y2: e, horizontal, side: 'hull' },
+    );
+  }
+}
+
 export function buildWalls(rooms) {
   const walls = [];
   const doorGaps = [];
+  const seenGap = new Set();
   for (const room of rooms) {
     const { x, y, w, h } = room;
     for (const side of SIDES) {
@@ -60,7 +71,7 @@ export function buildWalls(rooms) {
         fixed = x + w;
       }
       for (const [g0, g1] of gaps) {
-        doorGaps.push({
+        const g = {
           room: room.name,
           side,
           horizontal,
@@ -69,7 +80,11 @@ export function buildWalls(rooms) {
           y1: horizontal ? fixed : g0,
           x2: horizontal ? g1 : fixed,
           y2: horizontal ? fixed : g1,
-        });
+        };
+        const key = `${Math.round(g.x1)},${Math.round(g.y1)},${Math.round(g.x2)},${Math.round(g.y2)}`;
+        if (seenGap.has(key)) continue;
+        seenGap.add(key);
+        doorGaps.push(g);
       }
       for (const [s, e] of splitLine(a, b, gaps)) {
         walls.push(
@@ -80,6 +95,15 @@ export function buildWalls(rooms) {
       }
     }
   }
+  // Outer hull.
+  addLine(walls, true, 10, 16, 864);
+  addLine(walls, true, 506, 16, 864);
+  addLine(walls, false, 16, 10, 506);
+  // East hull with the stern-gate exit gap.
+  addLine(walls, false, 864, 10, 506, [[226, 290]]);
+  // Hall openings to the left and right ring corridors.
+  addLine(walls, false, 60, 190, 326, [[226, 290]]);
+  addLine(walls, false, 820, 190, 326, [[226, 290]]);
   return { walls, doorGaps };
 }
 
@@ -90,7 +114,11 @@ export function roomAt(rooms, x, y, pad = 0) {
   return null;
 }
 
+export function roomByName(rooms, name) {
+  return rooms.find((r) => r.name === name) ?? null;
+}
+
+// Room name plates sit at the top-left corner inside each room.
 export function platePosition(room) {
-  if (room.plate) return room.plate;
-  return { x: room.x + room.w / 2, y: room.y + 17 };
+  return { x: room.x + 8, y: room.y + 8 };
 }

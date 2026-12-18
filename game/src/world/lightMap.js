@@ -1,6 +1,6 @@
 // Player lamplight state: IN THE HUSH, HALF-LIT or LIT, from pools, cones and lint smoke.
 import { dist } from '../util/math.js';
-import { pointInCone, segmentBlocked } from './raycast.js';
+import { pointInCone, segmentBlockedList } from './raycast.js';
 import { lanternPos } from './patrol.js';
 
 export function computeLamplight(state) {
@@ -18,7 +18,7 @@ export function computeLamplight(state) {
   for (const w of state.wardens) {
     const lp = lanternPos(w);
     const c = pointInCone(p.x, p.y, lp.x, lp.y, w.angle, w.coneHalf, w.coneLen);
-    if (c.inside && !segmentBlocked(lp.x, lp.y, p.x, p.y, state.walls, state.coverRects)) {
+    if (c.inside && !segmentBlockedList(lp.x, lp.y, p.x, p.y, state.blockSegs ?? state.walls)) {
       level = 2;
     }
   }

@@ -1,4 +1,5 @@
 // Suspicion and alert state: ON ROUNDS -> WARY -> SEEN, with 15%/s WARY decay.
+import { NEAR_MISS_EDGE, NEAR_MISS_PCT, WARY_DECAY, BELIEF } from '../config.js';
 import { clamp } from '../util/math.js';
 import { wardenVision } from './detection.js';
 import { addAlarm, decayAlarm } from './alarm.js';
@@ -7,14 +8,13 @@ import { sendWardenTo } from '../world/patrol.js';
 import { roomAt } from '../world/rooms.js';
 import { playBell } from '../audio/bell.js';
 
-const NEAR_MISS_EDGE = 0.115; // radians outside the cone edge (~6.6 deg)
-export const NEAR_MISS_PCT = 38;
-export const WARY_DECAY = 15;
+export { NEAR_MISS_PCT, WARY_DECAY };
 
 export function updateSuspicion(state, dt) {
   if (state.frozen) return;
   let anySeen = false;
   let anyWary = false;
+  let peak = state.peakSuspicion ?? 0;
 
   for (const w of state.wardens) {
     w.nearMissCooldown = Math.max(0, (w.nearMissCooldown ?? 0) - dt);
@@ -22,14 +22,21 @@ export function updateSuspicion(state, dt) {
       w.bubbleTimer -= dt;
       if (w.bubbleTimer <= 0) w.bubble = null;
     }
+    if ((w.beliefBusy ?? 0) > 0) {
+      w.beliefBusy = Math.max(0, w.beliefBusy - dt);
+      if (w.beliefBusy <= 0) w.beliefTarget = null;
+    }
     const vision = wardenVision(state, w);
     const p = state.player;
+    w.offDeg = vision.off > 0 ? (vision.off * 180) / Math.PI : 0;
+    w.visionInside = vision.inside;
 
     if (w.state === 'SEEN') {
       anySeen = true;
       w.suspicion = 100;
       w.coneRed = true;
       state.seenLock = Math.max(state.seenLock, 1.2);
+      peak = Math.max(peak, 100);
       continue;
     }
     w.coneRed = false;
@@ -52,6 +59,11 @@ export function updateSuspicion(state, dt) {
           w.bubbleTimer = 2.8;
         }
         if (w.state === 'WARY' && !w.investigate) {
+          // The real thief is in view: drop the false scent and come here instead.
+          if ((w.beliefBusy ?? 0) > 0) {
+            w.beliefBusy = 0;
+            w.beliefTarget = null;
+          }
           sendWardenTo(w, p.x, p.y, state, 'WARY');
         }
       }
@@ -62,11 +74,13 @@ export function updateSuspicion(state, dt) {
         triggerNearMiss(state, w);
       }
       if (w.state === 'WARY') {
-        w.suspicion = clamp(w.suspicion - WARY_DECAY * dt, 0, 100);
-        if (w.suspicion < 8 && !w.investigate && w.investigateTimer <= 0) {
+        const floor = (w.beliefBusy ?? 0) > 0 ? 30 : 0;
+        w.suspicion = clamp(w.suspicion - WARY_DECAY * dt, floor, 100);
+        if (w.suspicion < 8 && !w.investigate && w.investigateTimer <= 0 && (w.beliefBusy ?? 0) <= 0) {
           w.state = 'ON ROUNDS';
           w.suspicion = 0;
           w.returning = false;
+          w.beliefTarget = null;
         }
       } else {
         w.suspicion = clamp(w.suspicion - 22 * dt, 0, 100);
@@ -74,7 +88,9 @@ export function updateSuspicion(state, dt) {
     }
 
     if (w.state === 'WARY') anyWary = true;
+    peak = Math.max(peak, w.suspicion);
   }
+  state.peakSuspicion = Math.round(peak);
 
   if (state.nearMissTimer > 0) {
     state.nearMissTimer -= dt;
@@ -123,7 +139,8 @@ export function triggerNearMiss(state, w) {
   w.lastSeen = { x: p.x, y: p.y };
   w.bubble = w.bubble ?? BUBBLES.desk;
   w.bubbleTimer = 2.8;
-  state.nearMiss = { warden: w.name, pct: NEAR_MISS_PCT };
+  w.offDeg = w.offDeg ?? 0;
+  state.nearMiss = { warden: w.name, pct: NEAR_MISS_PCT, offDeg: w.offDeg };
   state.nearMissTimer = 2.8;
   state.alertState = 'hunting';
   addAlarm(state, 4);
@@ -136,6 +153,8 @@ export function triggerSeen(state, w) {
   w.seenTimer = 1.5;
   w.suspicion = 100;
   w.coneRed = true;
+  w.beliefBusy = 0;
+  w.beliefTarget = null;
   w.lastSeen = { x: p.x, y: p.y };
   w.bubble = BUBBLES.seen;
   w.bubbleTimer = 2.8;
@@ -143,6 +162,8 @@ export function triggerSeen(state, w) {
   state.seenBadgeTimer = 2.8;
   state.alertState = 'seen';
   state.bellsRung = (state.bellsRung ?? 0) + 1;
+  state.timesSeen = (state.timesSeen ?? 0) + 1;
+  state.peakSuspicion = 100;
   state.catchPending = true;
   state.seenBy = w.name;
   addAlarm(state, 25);
@@ -167,3 +188,5 @@ export function wardenStateText(w) {
   if (w.state === 'WARY') return `WARY ${Math.round(w.suspicion)}%`;
   return 'ON ROUNDS';
 }
+
+export { BELIEF };

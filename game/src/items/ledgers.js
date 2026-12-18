@@ -1,4 +1,4 @@
-// Sealed tide ledgers, loose silver and the BANK / CARRY choice.
+// Sealed tide ledgers, loose silver and the BANK / CARRY choice. Decoy desks are scenery for the false scent.
 import { LEDGER } from '../config.js';
 import { dist } from '../util/math.js';
 import { bankBell } from '../systems/ledgerDesk.js';
@@ -14,6 +14,8 @@ export function initDesks(level) {
     locked: !!d.locked,
     ledger: d.ledger ?? 'sealed',
     banked: 0,
+    decoy: !!d.decoy,
+    label: d.label ?? null,
   }));
 }
 
@@ -29,6 +31,10 @@ export function initLoose(level) {
   }));
 }
 
+export function isDecoy(desk) {
+  return !!(desk && desk.decoy);
+}
+
 export function refreshPrize(state) {
   const l = state.ledgers;
   state.prizeLifted = l.banked > 0 || !!state.carried || l.paid > 0;
@@ -38,6 +44,7 @@ export function nearestDesk(state, pad = 48) {
   let best = null;
   let bestD = pad;
   for (const desk of state.desks) {
+    if (isDecoy(desk)) continue;
     const d = dist(state.player.x, state.player.y, desk.x, desk.y);
     if (d < bestD) {
       bestD = d;
@@ -51,6 +58,7 @@ export function nearestDeskAny(state) {
   let best = null;
   let bestD = Infinity;
   for (const desk of state.desks) {
+    if (isDecoy(desk)) continue;
     const d = dist(state.player.x, state.player.y, desk.x, desk.y);
     if (d < bestD) {
       bestD = d;
@@ -75,7 +83,7 @@ export function nearestLoose(state, pad = 30) {
 }
 
 export function takeLedger(state, desk) {
-  if (!desk || desk.ledger !== 'sealed' || desk.locked || state.carried) return false;
+  if (!desk || isDecoy(desk) || desk.ledger !== 'sealed' || desk.locked || state.carried) return false;
   desk.ledger = 'taken';
   state.carried = { value: LEDGER.carry, name: 'Sealed tide ledger', deskId: desk.id };
   state.ledgers.taken += 1;
@@ -87,13 +95,14 @@ export function takeLedger(state, desk) {
 }
 
 export function bankLedger(state, desk) {
-  if (!desk || !state.carried) return false;
+  if (!desk || isDecoy(desk) || !state.carried) return false;
   const value = LEDGER.bank;
   state.loot += value;
   state.ledgers.banked += 1;
   if (state.systems.ledgerDesk) state.systems.ledgerDesk.banked += 1;
   state.carried = null;
   desk.banked += 1;
+  desk.ledger = 'banked';
   refreshPrize(state);
   const raised = bankBell(state, desk);
   state.pickups.push({ x: desk.x, y: desk.y - 12, text: `+$${value} BANKED`, color: '#7ee787', life: 1.2, maxLife: 1.2 });
@@ -144,9 +153,10 @@ export function payCarriedAtGate(state) {
 }
 
 export function ledgerCounts(state) {
-  const total = state.desks.length + state.lootItems.length;
+  const real = state.desks.filter((d) => !isDecoy(d));
+  const total = real.length + state.lootItems.length;
   const taken =
-    state.desks.filter((d) => d.ledger !== 'sealed').length +
+    real.filter((d) => d.ledger !== 'sealed').length +
     state.lootItems.filter((i) => i.taken).length;
   return { taken, total };
 }

@@ -1,5 +1,5 @@
-// Segmented alarm bar and the rail sound-and-weather meter panel.
-import { ALARM_SEGMENTS, COLORS } from '../config.js';
+// Segmented alarm bar and the rail HARBOR CLOCK panel (rain, bell, steps, gate).
+import { ALARM_SEGMENTS, COLORS, RAIL } from '../config.js';
 import { caps, label } from '../util/draw.js';
 import { alarmFillCount, alarmPercent } from '../systems/alarm.js';
 import { footfallWord, hearingRadius } from '../systems/footfall.js';
@@ -17,7 +17,7 @@ export function drawAlarmBar(ctx, state, x, y, w, h) {
   const color = pct >= 70 ? COLORS.alarm : pct >= 40 ? COLORS.amber : COLORS.green;
   for (let i = 0; i < ALARM_SEGMENTS; i++) {
     const sx = x + i * (segW + gap);
-    ctx.fillStyle = i < fill ? color : 'rgba(255,255,255,0.06)';
+    ctx.fillStyle = i < fill ? color : 'rgba(255,255,255,0.08)';
     ctx.fillRect(sx, y + 2, segW, h - 4);
   }
   ctx.strokeStyle = COLORS.borderDim;
@@ -28,48 +28,52 @@ export function drawAlarmBar(ctx, state, x, y, w, h) {
 
 export function drawTinyBar(ctx, x, y, w, h, frac, color) {
   ctx.save();
-  ctx.fillStyle = 'rgba(255,255,255,0.08)';
+  ctx.fillStyle = 'rgba(255,255,255,0.1)';
   ctx.fillRect(x, y, w, h);
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w * Math.max(0, Math.min(1, frac)), h);
   ctx.restore();
 }
 
-export function drawMeters(ctx, state) {
-  const x = 836;
-  const y = 70;
-  const w = 184;
-  const h = 72;
-  drawPanel(ctx, x, y, w, h, 'SOUND & WEATHER');
-  const rx = x + w - 10;
+function row(ctx, x, y, w, key, value, color, bold = true) {
+  caps(ctx, key, x + 9, y, { size: 10, color: COLORS.muted, weight: 'bold', spacing: 0.6 });
+  label(ctx, value, x + w - 9, y, { size: 10.5, weight: bold ? 'bold' : 'normal', color, align: 'right' });
+}
 
-  // Footfall row
-  const foot = footfallWord(state);
-  const radius = hearingRadius(state);
-  const footColor = foot === 'CLATTER' ? COLORS.amber : foot === 'MASKED' ? COLORS.cyan : COLORS.green;
-  caps(ctx, 'FOOTFALL', x + 10, y + 33, { size: 8, color: COLORS.dimGold, weight: 'bold', spacing: 0.9 });
-  drawTinyBar(ctx, x + 66, y + 26, 52, 7, Math.min(1, radius / 150), footColor);
-  label(ctx, `${foot} ${Math.round(radius)}px`, rx, y + 33, { size: 8.4, weight: 'bold', color: footColor, align: 'right' });
+export function drawClockPanel(ctx, state) {
+  const x = RAIL.x;
+  const y = 352;
+  const w = RAIL.w;
+  const h = 100;
+  drawPanel(ctx, x, y, w, h, 'HARBOR CLOCK');
+  const rx = x + w;
 
-  // Rain row
   const rain = state.systems.rain;
-  caps(ctx, 'RAIN', x + 10, y + 46, { size: 8, color: COLORS.dimGold, weight: 'bold', spacing: 0.9 });
   if (rain) {
     const raining = rain.phase === 'rain';
-    const txt = raining ? `RAIN ${Math.max(0, rain.timer).toFixed(1)}s · masks` : `dry · next ${formatCountdown(rain.timer)}`;
-    label(ctx, txt, rx, y + 46, { size: 8.4, weight: raining ? 'bold' : 'normal', color: raining ? COLORS.cyan : COLORS.cream, align: 'right' });
+    const t = Math.max(0, rain.timer);
+    row(ctx, x, y + 40, w, 'RAIN', raining ? `rain ${t.toFixed(0)}s · masks` : `dry · next ${formatCountdown(t)}`, raining ? COLORS.cyan : COLORS.cream);
   } else {
-    label(ctx, 'none', rx, y + 46, { size: 8.4, color: COLORS.dimGold, align: 'right' });
+    row(ctx, x, y + 40, w, 'RAIN', 'none', COLORS.dim);
   }
 
-  // Ferry bell row
   const bell = state.systems.ferryBell;
-  caps(ctx, 'BELL', x + 10, y + 59, { size: 8, color: COLORS.dimGold, weight: 'bold', spacing: 0.9 });
   if (bell) {
     const masking = bell.maskRemaining > 0;
-    const txt = masking ? `MASK ${bell.maskRemaining.toFixed(1)}s · rung ${bell.rung}` : `${formatCountdown(bell.timer)} · rung ${bell.rung}`;
-    label(ctx, txt, rx, y + 59, { size: 8.4, weight: masking ? 'bold' : 'normal', color: masking ? COLORS.cyan : COLORS.cream, align: 'right' });
+    row(ctx, x, y + 56, w, 'BELL', masking ? `mask ${bell.maskRemaining.toFixed(1)}s` : `in ${formatCountdown(bell.timer)} · #${bell.rung}`, masking ? COLORS.cyan : COLORS.cream);
   } else {
-    label(ctx, 'none', rx, y + 59, { size: 8.4, color: COLORS.dimGold, align: 'right' });
+    row(ctx, x, y + 56, w, 'BELL', 'none', COLORS.dim);
   }
+
+  const foot = footfallWord(state);
+  const radius = Math.round(hearingRadius(state));
+  const footColor = foot === 'CLATTER' ? COLORS.amber : foot === 'MASKED' ? COLORS.cyan : COLORS.green;
+  row(ctx, x, y + 72, w, 'STEPS', `${foot} ${radius}px`, footColor);
+
+  const gate = state.systems.sternGate;
+  const gateOpen = !!gate?.open && state.seenLock <= 0;
+  const gateTxt = state.seenLock > 0 ? 'SEEN' : gateOpen ? 'OPEN' : 'SHUT';
+  const gateCol = state.seenLock > 0 ? COLORS.alarm : gateOpen ? COLORS.green : COLORS.amber;
+  row(ctx, x, y + 88, w, 'GATE', gateTxt, gateCol);
+  void rx;
 }

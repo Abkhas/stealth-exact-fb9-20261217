@@ -6,6 +6,8 @@ import { initSternGate, updateSternGate } from './sternGate.js';
 import { initLedgerDesk, updateLedgerDesk } from './ledgerDesk.js';
 import { initBrassEye, updateBrassEye } from './brassEye.js';
 import { updateLampLighter } from './lampLighter.js';
+import { initBelief, updateBelief } from './belief.js';
+import { computeForecast } from './forecast.js';
 import { refreshCoverRects } from '../world/cover.js';
 
 export function initSystems(level, state) {
@@ -18,6 +20,7 @@ export function initSystems(level, state) {
   s.lampLighter = level.lampLighter ? { ...level.lampLighter, x: 0, y: 0, relit: 0 } : null;
   s.brassEye = level.brassEye ? initBrassEye(level.brassEye) : null;
   state.systems = s;
+  initBelief(state);
   refreshCoverRects(state);
   return s;
 }
@@ -30,5 +33,7 @@ export function updateSystems(state, dt) {
   updateLampLighter(state, dt);
   updateLedgerDesk(state, dt);
   updateSternGate(state, dt);
+  updateBelief(state, dt);
   refreshCoverRects(state);
+  if (!state.botMode) computeForecast(state);
 }

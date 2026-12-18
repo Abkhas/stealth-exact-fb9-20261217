@@ -7,6 +7,7 @@ import { addAlarm } from './alarm.js';
 import { triggerSeen } from './suspicion.js';
 import { sendWardenTo } from '../world/patrol.js';
 import { playDeskBell } from '../audio/bell.js';
+import { ringBelief } from './belief.js';
 
 export function initLedgerDesk(level, state) {
   return {
@@ -47,7 +48,9 @@ export function bankBell(state, desk) {
   addAlarm(state, 3);
   emitNoise(state, desk.x, desk.y, 170, 'deskBell');
   playDeskBell();
-  return raiseSearchingWardens(state, desk, LEDGER.bellRise);
+  const raised = raiseSearchingWardens(state, desk, LEDGER.bellRise);
+  ringBelief(state, 'desk');
+  return raised;
 }
 
 export function ledgerDeskStatus(state) {

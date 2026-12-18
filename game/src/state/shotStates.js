@@ -1,311 +1,302 @@
-// Deterministic screenshot states for ?shot=cover|seen|gangplank|title.
+// Frozen showcase states for the screenshots: cover, forecast and alarm. Live play uses null.
+import { BELIEF, LEDGER } from '../config.js';
 import { getLevel } from '../levels/index.js';
 import { createRoundState } from './gameState.js';
+import { refreshCoverRects } from '../world/cover.js';
 import { BUBBLES } from '../text/labels.js';
-import { dist } from '../util/math.js';
+import { WRONG_DESK } from '../systems/belief.js';
+
+function base(levelN, shot, time) {
+  const state = createRoundState(getLevel(levelN), { startLoot: 0 });
+  state.frozen = true;
+  state.shot = shot;
+  state.time = time;
+  state.hint = null;
+  state.tutorial = null;
+  state.pickups = [];
+  state.noiseEvents = [];
+  state.landings = [];
+  state.projectiles = [];
+  state.clouds = [];
+  state.lastCork = null;
+  state.catchLoss = 0;
+  state.catchLossTimer = 0;
+  state.catchLossX = null;
+  state.catchLossY = null;
+  state.nearMiss = null;
+  state.nearMissTimer = 0;
+  state.seenLock = 0;
+  state.seenBadgeTimer = 0;
+  state.seenBy = null;
+  state.lastSeenRoom = null;
+  state.belief = null;
+  state.beliefLured = 0;
+  state.beliefSource = null;
+  state.hushBadgeOffset = null;
+  state.nextMoveOverride = null;
+  state.forecastOverride = null;
+  state.forecastCache = null;
+  state.alarmPercentOverride = null;
+  state.alarmFillOverride = null;
+  state.alertStateOverride = null;
+  state.lamplightOverride = null;
+  state.footfallOverride = null;
+  state.footfallWordOverride = null;
+  state.hearingRadiusOverride = null;
+  state.player.lamplight = 'hush';
+  state.player.sneaking = true;
+  state.player.moving = false;
+  state.player.walkPhase = 0;
+  state.player.footfall = 0;
+  const rain = state.systems.rain;
+  if (rain) {
+    rain.phase = 'dry';
+    rain.timer = 7.4;
+    rain.flash = 0;
+  }
+  const bell = state.systems.ferryBell;
+  if (bell) {
+    bell.timer = 21.6;
+    bell.rung = 0;
+    bell.maskRemaining = 0;
+    bell.flash = 0;
+  }
+  return state;
+}
+
+function wardenAt(state, name, o) {
+  const w = state.wardens.find((q) => q.name === name);
+  if (!w) return null;
+  w.x = o.x;
+  w.y = o.y;
+  w.angle = o.angle ?? 0;
+  w.state = o.state ?? 'ON ROUNDS';
+  w.suspicion = o.suspicion ?? 0;
+  w.wp = o.wp ?? 0;
+  w.dir = 1;
+  w.pause = o.pause ?? 0;
+  w.scan = 0;
+  w.investigate = null;
+  w.investigateTimer = o.investigateTimer ?? 0;
+  w.seenTimer = o.seenTimer ?? 0;
+  w.beliefBusy = o.beliefBusy ?? 0;
+  w.beliefTarget = o.beliefTarget ?? null;
+  w.coneRed = !!o.coneRed;
+  w.bubble = o.bubble ?? null;
+  w.bubbleTimer = o.bubbleTimer ?? 0;
+  w.bubblePlace = o.bubblePlace ?? null;
+  w.labelBelow = !!o.labelBelow;
+  w.lastSeen = o.lastSeen ?? null;
+  w.nearMissCooldown = 0;
+  w.stuck = 0;
+  w.stuckN = 0;
+  w.path = null;
+  w.pathI = 0;
+  w.navGoal = null;
+  w.navT = 0;
+  w.lastX = w.x;
+  w.lastY = w.y;
+  return w;
+}
+
+function setBelief(state, timer, source = 'bell') {
+  const max = BELIEF.timer;
+  state.belief = {
+    pct: Math.round((timer / max) * BELIEF.pct),
+    timer,
+    max,
+    active: timer > 0,
+    source,
+    spot: { ...WRONG_DESK },
+    trail: [
+      { x: 440, y: 32 },
+      { x: 440, y: 54 },
+      { x: 440, y: 96 },
+      { x: 385, y: 96 },
+      { x: 385, y: 140 },
+      { x: 440, y: 140 },
+    ],
+  };
+}
+
+function coverState() {
+  const s = base(6, 'cover', 42.8);
+  const p = s.player;
+  p.x = 516;
+  p.y = 290;
+  p.angle = -0.1;
+  p.lamplight = 'hush';
+  p.sneaking = true;
+  p.moving = true;
+  p.walkPhase = 1.1;
+
+  const bm = s.desks.find((d) => d.id === 'bm-desk');
+  if (bm) bm.ledger = 'taken';
+  if (s.lootItems[0]) s.lootItems[0].taken = true;
+  s.loot = 60;
+  s.ledgers = { taken: 2, banked: 0, paid: 0, lost: 0 };
+  s.carried = { value: LEDGER.carry, name: 'Sealed tide ledger', deskId: 'bm-desk' };
+  s.prizeLifted = true;
+  s.systems.sternGate.progress = 1;
+  s.systems.sternGate.open = true;
+
+  setBelief(s, 6.4, 'bell');
+  s.beliefLured = 3;
+  s.beliefSource = 'bell';
+
+  s.nearMiss = { warden: 'BRACK', pct: 38, offDeg: 6 };
+  s.nearMissTimer = 2.8;
+  s.alarmPercentOverride = 12;
+  s.alarmFillOverride = 2;
+  s.alertStateOverride = 'wary';
+  s.lamplightOverride = 'hush';
+  s.footfallOverride = 0.52;
+  s.footfallWordOverride = 'SOFT';
+  s.hearingRadiusOverride = 92;
+
+  wardenAt(s, 'JORY', {
+    x: 520, y: 124, angle: Math.PI, state: 'WARY', suspicion: 30,
+    beliefBusy: 6.4, beliefTarget: { ...WRONG_DESK }, bubble: null,
+  });
+  wardenAt(s, 'CAVAN', {
+    x: 760, y: 100, angle: 3.017, state: 'WARY', suspicion: 30,
+    beliefBusy: 6.4, beliefTarget: { ...WRONG_DESK }, bubble: BUBBLES.bell, bubbleTimer: 1.6,
+    bubblePlace: 'below',
+  });
+  wardenAt(s, 'LINNET', { x: 118, y: 300, angle: 0, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'BRACK', {
+    x: 720, y: 290, angle: 2.35, state: 'WARY', suspicion: 38, investigateTimer: 1.4,
+  });
+
+  s.forecastOverride = false;
+  s.nextMoveOverride = {
+    title: 'NEXT MOVE',
+    options: [
+      { n: 1, action: 'CARRY', price: LEDGER.carry, seenPct: 8, loss: LEDGER.carry, detail: 'to STERN GATE · catch loses all', tone: 'gold' },
+      { n: 2, action: 'BANK', price: LEDGER.bank, seenPct: 14, loss: 0, detail: `safe · desk bell +${LEDGER.bellRise}% WARY`, tone: 'green' },
+    ],
+  };
+  refreshCoverRects(s);
+  return s;
+}
+
+function forecastState() {
+  const s = base(42, 'forecast', 58.4);
+  const p = s.player;
+  p.x = 614;
+  p.y = 290;
+  p.angle = Math.PI;
+  p.lamplight = 'hush';
+  p.sneaking = true;
+  p.moving = true;
+  p.walkPhase = 0.6;
+
+  s.loot = 0;
+  s.ledgers = { taken: 0, banked: 0, paid: 0, lost: 0 };
+  s.systems.sternGate.progress = 0;
+  s.systems.sternGate.open = false;
+  s.hushBadgeOffset = { dx: 68, dy: -46 };
+
+  s.alarmPercentOverride = 4;
+  s.alarmFillOverride = 1;
+  s.alertStateOverride = 'unheard';
+  s.lamplightOverride = 'hush';
+  s.footfallOverride = 0.34;
+  s.footfallWordOverride = 'SOFT';
+  s.hearingRadiusOverride = 78;
+
+  wardenAt(s, 'OSWIN', { x: 505, y: 300, angle: Math.PI, state: 'ON ROUNDS', suspicion: 0, wp: 0, labelBelow: true });
+  wardenAt(s, 'KEEGAN', { x: 205, y: 170, angle: 0, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'LAVINIA', { x: 110, y: 300, angle: 0, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'MERRICK', { x: 694, y: 346, angle: -Math.PI / 2, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'NORA', { x: 660, y: 430, angle: Math.PI, state: 'ON ROUNDS', suspicion: 0, labelBelow: true });
+
+  s.forecastOverride = {
+    warden: 'OSWIN', state: 'ON ROUNDS', dir: 'RIGHT', arrow: '→', turnIn: 1.5,
+    ghostAngle: 0, looksAway: 1.5, seenAfter: 21, pct: 0, busy: 0, ttl: 0.2,
+  };
+  s.nextMoveOverride = {
+    title: 'NEXT MOVE',
+    options: [
+      { n: 1, action: 'HOLD HUSH', price: 0, seenPct: 0, loss: 0, detail: 'let OSWIN turn, then slip past', tone: 'cyan' },
+      { n: 2, action: 'CROSS TO LEDGER', price: LEDGER.carry, seenPct: 21, loss: LEDGER.carry, detail: 'ghost cone catches you in 1.5s', tone: 'gold' },
+    ],
+  };
+  refreshCoverRects(s);
+  return s;
+}
+
+function alarmState() {
+  const s = base(43, 'alarm', 47.2);
+  const p = s.player;
+  p.x = 525;
+  p.y = 306;
+  p.angle = Math.PI;
+  p.lamplight = 'half';
+  p.sneaking = false;
+  p.moving = true;
+  p.walkPhase = 2.2;
+
+  const bm = s.desks.find((d) => d.id === 'bm-desk');
+  if (bm) bm.ledger = 'banked';
+  s.loot = 180;
+  s.ledgers = { taken: 1, banked: 1, paid: 0, lost: 360 };
+  s.systems.ledgerDesk.banked = 1;
+  s.systems.ledgerDesk.bellRings = 1;
+  s.carried = null;
+  s.prizeLifted = true;
+  s.systems.sternGate.progress = 1;
+  s.systems.sternGate.open = true;
+
+  s.catchLoss = 360;
+  s.catchLossTimer = 2.8;
+  s.catchLossX = 8;
+  s.catchLossY = 84;
+  s.timesSeen = 1;
+  s.lostValue = 360;
+  s.seenBy = 'OSWIN';
+  s.seenLock = 3.8;
+  s.seenBadgeTimer = 2.8;
+  s.bellsRung = 1;
+  s.lastSeenRoom = s.rooms.find((r) => r.name === 'PILOT OFFICE') ?? null;
+
+  s.lastCork = { x: 700, y: 304, life: 1.8, maxLife: 2.2 };
+  s.alarmPercentOverride = 52;
+  s.alarmFillOverride = 10;
+  s.alertStateOverride = 'seen';
+  s.lamplightOverride = 'half';
+  s.footfallOverride = 0.84;
+  s.footfallWordOverride = 'CLATTER';
+  s.hearingRadiusOverride = 150;
+
+  wardenAt(s, 'OSWIN', {
+    x: 350, y: 296, angle: 0, state: 'SEEN', suspicion: 100, seenTimer: 3.6,
+    coneRed: true, bubble: BUBBLES.seen, bubbleTimer: 2.6, bubblePlace: 'left',
+    lastSeen: { x: 525, y: 306 },
+  });
+  wardenAt(s, 'MERRICK', {
+    x: 694, y: 346, angle: -Math.PI / 2, state: 'WARY', suspicion: 42,
+    investigateTimer: 1.2, bubble: BUBBLES.cork, bubbleTimer: 2.0, bubblePlace: 'above',
+  });
+  wardenAt(s, 'KEEGAN', { x: 504, y: 122, angle: Math.PI, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'LAVINIA', { x: 110, y: 300, angle: 0, state: 'ON ROUNDS', suspicion: 0 });
+  wardenAt(s, 'NORA', { x: 712, y: 122, angle: Math.PI, state: 'ON ROUNDS', suspicion: 0, labelBelow: true });
+
+  s.forecastOverride = false;
+  s.nextMoveOverride = {
+    title: 'NEXT MOVE',
+    options: [
+      { n: 1, action: 'RUN FOR GATE', price: 0, seenPct: 52, loss: 0, detail: 'gate reopens when SEEN lock ends', tone: 'cyan' },
+      { n: 2, action: 'SLIP TO SALOON', price: 0, seenPct: 18, loss: 0, detail: 'break line of sight · keep $180 banked', tone: 'green' },
+    ],
+  };
+  refreshCoverRects(s);
+  return s;
+}
 
 export function createShotState(name) {
-  if (name === 'cover') return coverShot();
-  if (name === 'seen') return seenShot();
-  if (name === 'gangplank') return gangplankShot();
+  if (name === 'cover') return coverState();
+  if (name === 'forecast') return forecastState();
+  if (name === 'alarm') return alarmState();
   return null;
-}
-
-function coverShot() {
-  const state = createRoundState(getLevel(6), { startLoot: 275 });
-  state.shot = 'cover';
-  state.time = 42.8;
-  state.loot = 275;
-  state.ledgers = { taken: 2, banked: 0, paid: 0, lost: 0 };
-  state.alarmPercentOverride = 12;
-  state.alarmFillOverride = 2;
-  state.alertStateOverride = 'hunting';
-  state.nearMiss = { warden: 'JORY', pct: 38 };
-  state.nearMissTimer = 2.8;
-  state.lamplightOverride = 'hush';
-  state.footfallOverride = 0.52;
-  state.footfallWordOverride = 'SOFT';
-  state.hearingRadiusOverride = 92;
-  state.bellsRung = 0;
-  state.prizeLifted = false;
-  state.lastSeenRoom = { name: 'Passenger Shed', x: 403, y: 269 };
-
-  const p = state.player;
-  p.x = 455;
-  p.y = 300;
-  p.angle = 0;
-  p.sneaking = true;
-  p.moving = false;
-  p.footfall = 0.52;
-  p.lamplight = 'hush';
-
-  // One desk ledger is in hand, one loose slip is already taken: 2/4.
-  const shedDesk = state.desks.find((d) => d.id === 'shed-desk');
-  shedDesk.ledger = 'taken';
-  state.carried = { value: 360, name: 'Sealed tide ledger', deskId: 'shed-desk' };
-  state.lootItems[0].taken = true;
-  state.prizeLifted = true;
-
-  const jory = state.wardens.find((w) => w.name === 'JORY');
-  jory.x = 340;
-  jory.y = 250;
-  jory.state = 'WARY';
-  jory.suspicion = 38;
-  jory.wp = 0;
-  jory.pause = 0;
-  jory.investigate = null;
-  jory.investigateTimer = 1.4;
-  jory.nearMissCooldown = 7;
-  jory.bubble = BUBBLES.desk;
-  jory.bubbleTimer = 2.8;
-  jory.coneRed = false;
-  const toPlayer = Math.atan2(p.y - jory.y, p.x - jory.x);
-  jory.angle = toPlayer - (jory.coneHalf + 0.065);
-  clearLineProps(state, jory.x, jory.y, p.x, p.y, 16);
-
-  placeOnRoute(state, 'LINNET');
-  placeOnRoute(state, 'CAVAN');
-  placeOnRoute(state, 'BRACK');
-
-  state.systems.rain.phase = 'dry';
-  state.systems.rain.timer = 7;
-  state.systems.rain.flash = 0;
-  state.systems.ferryBell.timer = 56;
-  state.systems.ferryBell.rung = 0;
-  state.systems.ferryBell.maskRemaining = 0;
-  state.systems.sternGate.progress = 1;
-  state.systems.sternGate.open = true;
-  state.systems.ledgerDesk.banked = 0;
-  state.systems.ledgerDesk.bellRings = 0;
-
-  state.nextMoveOverride = {
-    key: 'BANK',
-    title: 'NEXT MOVE',
-    action: 'BANK OR CARRY',
-    lines: [
-      'BANK $180 · safe · desk bell raises every WARY warden +15%',
-      'CARRY $360 · to the STERN GATE · a catch loses all $360',
-    ],
-    tone: 'gold',
-  };
-  state.frozen = true;
-  return state;
-}
-
-function seenShot() {
-  const state = createRoundState(getLevel(4));
-  state.shot = 'seen';
-  state.time = 6.0;
-  state.loot = 0;
-  state.ledgers = { taken: 0, banked: 0, paid: 0, lost: 0 };
-  state.alarmPercentOverride = 34;
-  state.alarmFillOverride = 6;
-  state.alertStateOverride = 'seen';
-  state.seenLock = 3.8;
-  state.seenBadgeTimer = 2.8;
-  state.bellsRung = 1;
-  state.seenBy = 'DORAN';
-  state.lamplightOverride = 'half';
-  state.footfallOverride = 0.26;
-  state.footfallWordOverride = 'SOFT';
-  state.hearingRadiusOverride = 78;
-  state.lastSeenRoom = { name: 'Bonded Store', x: 127, y: 85 };
-
-  const p = state.player;
-  p.x = 655;
-  p.y = 105;
-  p.angle = 0;
-  p.sneaking = false;
-  p.moving = false;
-  p.footfall = 0.26;
-  p.lamplight = 'half';
-
-  const doran = state.wardens.find((w) => w.name === 'DORAN');
-  doran.x = 610;
-  doran.y = 105;
-  doran.angle = 0;
-  doran.state = 'SEEN';
-  doran.suspicion = 100;
-  doran.seenTimer = 1.5;
-  doran.coneRed = true;
-  doran.wp = 0;
-  doran.pause = 0;
-  doran.investigate = null;
-  doran.lastSeen = { x: p.x, y: p.y };
-  doran.bubble = BUBBLES.seen;
-  doran.bubbleTimer = 2.8;
-  clearLineProps(state, doran.x, doran.y, p.x, p.y, 18);
-
-  const halvard = state.wardens.find((w) => w.name === 'HALVARD');
-  halvard.x = 340;
-  halvard.y = 110;
-  halvard.angle = 0;
-  halvard.state = 'WARY';
-  halvard.suspicion = 23;
-  halvard.investigate = null;
-  halvard.investigateTimer = 1.2;
-  halvard.bubble = BUBBLES.desk;
-  halvard.bubbleTimer = 2.8;
-  halvard.coneRed = false;
-
-  const ines = state.wardens.find((w) => w.name === 'INES');
-  ines.x = 430;
-  ines.y = 270;
-  ines.angle = Math.PI;
-  ines.state = 'WARY';
-  ines.suspicion = 23;
-  ines.investigate = null;
-  ines.investigateTimer = 1.2;
-  ines.bubble = BUBBLES.bank;
-  ines.bubbleTimer = 2.8;
-  ines.coneRed = false;
-
-  placeOnRoute(state, 'PIKE');
-
-  state.systems.rain.phase = 'dry';
-  state.systems.rain.timer = 11;
-  state.systems.rain.flash = 0;
-  state.systems.ferryBell.timer = 54;
-  state.systems.ferryBell.rung = 0;
-  state.systems.ferryBell.maskRemaining = 0;
-  state.systems.sternGate.progress = 0;
-  state.systems.sternGate.open = false;
-  state.systems.ledgerDesk.banked = 0;
-  state.systems.ledgerDesk.bellRings = 0;
-
-  state.nextMoveOverride = {
-    key: 'SEEN',
-    title: 'NEXT MOVE',
-    action: 'BREAK THE LINE · FIND DARK',
-    lines: [
-      'SEEN 100% · DORAN calls the catch · carried ledger lost',
-      'WARY falls 15% per second once the red cone breaks',
-    ],
-    tone: 'red',
-  };
-  state.frozen = true;
-  return state;
-}
-
-function gangplankShot() {
-  const state = createRoundState(getLevel(9));
-  state.shot = 'gangplank';
-  state.time = 58.4;
-  state.loot = 0;
-  state.ledgers = { taken: 0, banked: 0, paid: 0, lost: 0 };
-  state.alarmPercentOverride = 8;
-  state.alarmFillOverride = 1;
-  state.alertStateOverride = 'unheard';
-  state.lamplightOverride = 'hush';
-  state.footfallOverride = 0.84;
-  state.footfallWordOverride = 'CLATTER';
-  state.hearingRadiusOverride = 150;
-  state.bellsRung = 0;
-  state.lastSeenRoom = null;
-  state.tutorial = {
-    title: 'THE GANGPLANK',
-    text: 'A moving plank blocks sight. Boards underfoot carry your CLATTER.',
-  };
-
-  const p = state.player;
-  p.x = 500;
-  p.y = 300;
-  p.angle = 0;
-  p.sneaking = false;
-  p.moving = false;
-  p.walkPhase = 1.2;
-  p.footfall = 0.84;
-  p.lamplight = 'hush';
-
-  const g = state.systems.gangplank;
-  g.x = 430;
-  g.dir = 1;
-  g.rolling = true;
-  g.bob = 0.5;
-  clearRectProps(state, { x: 335, y: 238, w: 190, h: 86 });
-
-  const gideon = state.wardens.find((w) => w.name === 'GIDEON');
-  gideon.x = 350;
-  gideon.y = 270;
-  gideon.angle = 0;
-  gideon.state = 'ON ROUNDS';
-  gideon.suspicion = 0;
-  gideon.wp = 0;
-  gideon.pause = 0;
-  gideon.investigate = null;
-  gideon.bubble = null;
-  gideon.bubbleTimer = 0;
-  gideon.coneRed = false;
-
-  placeOnRoute(state, 'HESPER');
-  placeOnRoute(state, 'ILONA');
-  placeOnRoute(state, 'JARL');
-
-  state.noiseEvents = [
-    { x: 500, y: 300, r: 150, life: 0.82, maxLife: 0.9, type: 'step', label: 'CLATTER' },
-  ];
-  state.systems.rain.phase = 'dry';
-  state.systems.rain.timer = 6;
-  state.systems.rain.flash = 0;
-  state.systems.ferryBell.timer = 48;
-  state.systems.ferryBell.rung = 0;
-  state.systems.ferryBell.maskRemaining = 0;
-  state.systems.sternGate.progress = 1;
-  state.systems.sternGate.open = true;
-  state.systems.brassEye = null;
-
-  state.nextMoveOverride = {
-    key: 'COVER',
-    title: 'NEXT MOVE',
-    action: "KEEP THE GANGPLANK BETWEEN YOU",
-    lines: [
-      "Gangplank slides right · blocks GIDEON's cone",
-      'CLATTER 150px · rain dry · next squall in 0:06',
-    ],
-    tone: 'gold',
-  };
-  state.frozen = true;
-  return state;
-}
-
-function placeOnRoute(state, name) {
-  const w = state.wardens.find((x) => x.name === name);
-  if (!w || !w.route?.length) return;
-  w.x = w.route[0].x;
-  w.y = w.route[0].y;
-  w.wp = 0;
-  w.pause = 0;
-  w.state = 'ON ROUNDS';
-  w.suspicion = 0;
-  w.investigate = null;
-  w.bubble = null;
-  w.bubbleTimer = 0;
-  w.coneRed = false;
-  if (w.route.length > 1) {
-    w.angle = Math.atan2(w.route[1].y - w.route[0].y, w.route[1].x - w.route[0].x);
-  }
-}
-
-function clearLineProps(state, ax, ay, bx, by, pad = 14) {
-  state.props = state.props.filter((p) => {
-    const d = distToSegment(p.x, p.y, ax, ay, bx, by);
-    return d > pad + Math.max(p.w, p.h) / 2;
-  });
-}
-
-function clearRectProps(state, r) {
-  state.props = state.props.filter((p) => {
-    const px = p.x - p.w / 2;
-    const py = p.y - p.h / 2;
-    return !(px < r.x + r.w && px + p.w > r.x && py < r.y + r.h && py + p.h > r.y);
-  });
-}
-
-function distToSegment(px, py, ax, ay, bx, by) {
-  const vx = bx - ax;
-  const vy = by - ay;
-  const len2 = vx * vx + vy * vy || 1;
-  let t = ((px - ax) * vx + (py - ay) * vy) / len2;
-  t = Math.max(0, Math.min(1, t));
-  return dist(px, py, ax + vx * t, ay + vy * t);
 }

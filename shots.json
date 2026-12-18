@@ -1,6 +1,6 @@
 [
   { "name": "1-cover.jpg", "query": "?shot=cover" },
-  { "name": "2-seen.jpg", "query": "?shot=seen" },
-  { "name": "3-gangplank.jpg", "query": "?shot=gangplank" },
+  { "name": "2-forecast.jpg", "query": "?shot=forecast" },
+  { "name": "3-alarm.jpg", "query": "?shot=alarm" },
   { "name": "4-title.png", "query": "?shot=title" }
 ]

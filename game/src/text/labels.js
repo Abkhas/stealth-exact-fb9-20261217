@@ -5,16 +5,16 @@ export const TITLE = {
   line1: 'THE NIGHT',
   line2: 'FERRY LEDGER',
   tagline: 'Bank the ledger. Carry the risk. Mind the ferry bell.',
-  roundsHeading: 'THE TWELVE CROSSINGS',
+  roundsHeading: '48 DECKS × 8 TIDES = 384 CROSSINGS',
   handsHeading: 'THE HANDS',
   start: 'ENTER start    L rounds',
-  footer: '12 rounds · 48 wardens · 8 harbor systems · one way out, by the stern gate',
+  footer: 'one way out, by the stern gate',
 };
 
 export const HANDS = {
   heading: 'HANDS',
-  line1: 'WASD walk · Shift tiptoe · E take / bank',
-  line2: '1-3 tools · click toss · E pinch lamp',
+  line1: 'WASD walk · Shift sneak · E take/bank · 1-3 tools',
+  line2: 'click toss · E pinch lamp · R bell',
   modes: { sneaking: 'SNEAKING', walking: 'WALKING' },
 };
 
@@ -24,6 +24,7 @@ export const CONTROLS = [
   { keys: ['E'], text: 'take / bank · hold to pick a lock' },
   { keys: ['1 2 3'], text: 'cork · lint · pick' },
   { keys: ['Mouse', 'click'], text: 'aim and toss' },
+  { keys: ['F'], text: 'ring the ferry bell: false scent' },
   { keys: ['P', 'Esc'], text: 'pause' },
   { keys: ['R'], text: 'restart' },
 ];
@@ -34,7 +35,7 @@ export const TITLE_ROWS = [
   { keys: 'E', text: 'take / bank · hold to pick a lock' },
   { keys: ['1 2 3'], text: 'cork · lint · pick' },
   { keys: 'Mouse / click', text: 'aim and toss' },
-  { keys: 'P / Esc · R', text: 'pause · restart' },
+  { keys: 'F · P / Esc · R', text: 'ferry bell · pause · restart' },
 ];
 
 export const LEGEND_ROWS = {
@@ -60,11 +61,11 @@ export const BUBBLES = {
 };
 
 export const STATE_COPY = {
-  hunting: { word: '? WARY', cause: "A lantern passed a hand's width away." },
-  wary: { word: '? WARY', cause: "A lantern passed a hand's width away." },
+  hunting: { word: '? WARY', cause: 'A lantern passed close.' },
+  wary: { word: '? WARY', cause: 'A lantern passed close.' },
   waryLook: { word: '? WARY', cause: 'A warden is looking. Break the line.' },
   seen: { word: '! SEEN', cause: 'Seen! Break the line, find dark.' },
-  unheard: { word: 'UNHEARD', cause: 'The rain and the river keep your secret.' },
+  unheard: { word: 'UNHEARD', cause: 'Rain and river hide you.' },
 };
 
 export const ALARM_WORDS = [

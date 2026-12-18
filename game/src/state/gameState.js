@@ -78,6 +78,16 @@ export function createRoundState(level, opts = {}) {
     deskBellFlash: 0,
     bellRungTimer: 0,
     nextMoveOverride: null,
+    timesSeen: 0,
+    peakSuspicion: 0,
+    belief: null,
+    beliefLured: 0,
+    beliefSource: null,
+    forecastOverride: null,
+    forecastCache: null,
+    botMode: !!opts.botMode,
+    blockSegs: [],
+    lostValue: 0,
     status: 'playing',
   };
   initSystems(level, state);

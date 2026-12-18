@@ -61,6 +61,21 @@ export function segmentBlocked(ax, ay, bx, by, segments, rects = []) {
   return false;
 }
 
+// Fast line-of-sight test against a prebuilt segment list (walls + cover rects).
+export function segmentBlockedList(ax, ay, bx, by, segs) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-6) return false;
+  const ux = dx / len;
+  const uy = dy / len;
+  for (const s of segs) {
+    const t = raySegment(ax, ay, ux, uy, len - 1, s);
+    if (t < len - 1) return true;
+  }
+  return false;
+}
+
 export function pointInCone(px, py, ox, oy, angle, half, len) {
   const dx = px - ox;
   const dy = py - oy;

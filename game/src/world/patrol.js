@@ -30,6 +30,8 @@ export function initWarden(warden, index) {
   warden.route = warden.route ?? [];
   warden.role = warden.role ?? 'rounds';
   warden.coneRed = false;
+  warden.beliefBusy = warden.beliefBusy ?? 0;
+  warden.beliefTarget = warden.beliefTarget ?? null;
   warden.navGoal = null;
   warden.navT = 0;
   warden.path = null;
@@ -125,9 +127,17 @@ export function updatePatrol(warden, dt, state) {
     } else {
       warden.investigateTimer -= dt;
       warden.scan += dt;
-      warden.angle += Math.sin(warden.scan * 2.2) * dt * 1.4;
-      if (warden.investigateTimer <= 0 && warden.suspicion < 10) {
-        warden.state = 'ON ROUNDS';
+      if ((warden.beliefBusy ?? 0) > 0 && warden.beliefTarget) {
+        // Fooled by the false bell scent: hold at the wrong desk and stare at it.
+        const a = angleTo(warden.x, warden.y, warden.beliefTarget.x, warden.beliefTarget.y);
+        warden.angle = turnToward(warden.angle, a, dt * 2.4);
+        warden.investigateTimer = Math.max(warden.investigateTimer, 0.4);
+      } else {
+        warden.angle += Math.sin(warden.scan * 2.2) * dt * 1.4;
+        if (warden.investigateTimer <= 0 && warden.suspicion < 10) {
+          warden.state = 'ON ROUNDS';
+          warden.beliefTarget = null;
+        }
       }
     }
     warden.lastX = warden.x;

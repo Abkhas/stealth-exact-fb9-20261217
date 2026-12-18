@@ -1,7 +1,7 @@
 // Captures the four 1024x640 screenshots from the real game in headless Chrome over CDP.
 // Usage: node tools/nfshots.mjs   (static server must serve game/ at http://127.0.0.1:8099/)
 import { spawn } from 'node:child_process';
-import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, mkdir, readdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,13 +14,16 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const SHOTS = [
   { name: '1-cover', query: '?shot=cover' },
-  { name: '2-seen', query: '?shot=seen' },
-  { name: '3-gangplank', query: '?shot=gangplank' },
+  { name: '2-forecast', query: '?shot=forecast' },
+  { name: '3-alarm', query: '?shot=alarm' },
   { name: '4-title', query: '?shot=title' },
 ];
 
 async function main() {
   await mkdir(OUT, { recursive: true });
+  for (const f of await readdir(OUT)) {
+    if (/^[1-4]-(cover|seen|gangplank|forecast|alarm|title)\.(png|jpg)$/.test(f)) await unlink(join(OUT, f));
+  }
   const profile = await mkdtemp(join(tmpdir(), 'nf-shots-'));
   const chrome = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-first-run', '--mute-audio', '--force-device-scale-factor=1', '--window-size=1024,640', `--user-data-dir=${profile}`, `--remote-debugging-port=${PORT}`, 'about:blank'], { stdio: 'ignore' });
   try {
@@ -48,7 +51,7 @@ async function main() {
       await send('Page.navigate', { url: BASE + s.query }, sessionId);
       for (let i = 0; i < 80; i++) { if (await ev('!!window.__nightFerryReady')) break; await sleep(100); }
       await sleep(600);
-      const snap = await ev('JSON.stringify(window.__game ? { mode: window.__game.getMode(), shot: window.__game.getShot() } : null)');
+      const snap = await ev('JSON.stringify(window.__game ? { mode: window.__game.getMode(), shot: window.__game.getShot(), round: window.__game.snapshot().round ?? null } : null)');
       const png = await send('Page.captureScreenshot', { format: 'png', fromSurface: true }, sessionId);
       let buf = Buffer.from(png.data, 'base64');
       let ext = 'png';

@@ -3,7 +3,7 @@ Add-Type -AssemblyName System.Drawing
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $env:TEMP 'eye'
 New-Item -ItemType Directory -Force -Path $out | Out-Null
-$shots = @('1-cover.jpg', '2-seen.jpg', '3-gangplank.jpg', '4-title.png')
+$shots = @('1-cover.jpg', '2-forecast.jpg', '3-alarm.jpg', '4-title.png')
 if ($Mode -eq 'all' -or $Mode -eq 'scale') {
   foreach ($s in $shots) {
     $src = [System.Drawing.Image]::FromFile((Join-Path $root "screenshots\$s"))
@@ -23,11 +23,13 @@ if ($Mode -eq 'all' -or $Mode -eq 'scale') {
 }
 if ($Mode -eq 'all' -or $Mode -eq 'crop') {
   $crops = @(
-    @('1-cover.jpg', 'c1-jory.png', 280, 280, 320, 160),
-    @('1-cover.jpg', 'c1-panel.png', 556, 440, 468, 200),
-    @('2-seen.jpg', 'c2-doran.png', 540, 90, 300, 140),
-    @('3-gangplank.jpg', 'c3-plank.png', 320, 270, 300, 140),
-    @('3-gangplank.jpg', 'c3-next.png', 556, 440, 468, 200),
+    @('1-cover.jpg', 'c1-nearmiss.png', 300, 190, 440, 160),
+    @('1-cover.jpg', 'c1-rail.png', 880, 38, 144, 560),
+    @('1-cover.jpg', 'c1-strip.png', 0, 552, 1024, 88),
+    @('2-forecast.jpg', 'c2-forecast.png', 310, 150, 400, 180),
+    @('2-forecast.jpg', 'c2-rail.png', 880, 38, 144, 560),
+    @('3-alarm.jpg', 'c3-caught.png', 230, 90, 460, 160),
+    @('3-alarm.jpg', 'c3-strip.png', 0, 552, 1024, 88),
     @('4-title.png', 'c4-title.png', 0, 0, 1024, 300),
     @('4-title.png', 'c4-bottom.png', 0, 440, 1024, 200)
   )

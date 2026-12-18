@@ -1,116 +1,137 @@
-// Lint clouds, noise rings, tossed tools, landings, cork marks and pickup text.
-import { COLORS } from '../config.js';
-import { circle, roundRectPath, setFont } from '../util/draw.js';
+// Tossed tools, lint clouds, cork clatter markers, noise rings and floating pickups.
+import { COLORS as C } from '../config.js';
+import { roundRectPath, label, measure, circle } from '../util/draw.js';
 
-export function drawParticles(ctx, state) {
-  // Lint clouds
-  for (const cloud of state.clouds) {
-    const a = Math.max(0, Math.min(1, cloud.life / cloud.maxLife));
-    const g = ctx.createRadialGradient(cloud.x, cloud.y, 4, cloud.x, cloud.y, cloud.r);
-    g.addColorStop(0, `rgba(232,221,200,${0.34 * a})`);
-    g.addColorStop(0.6, `rgba(232,221,200,${0.18 * a})`);
-    g.addColorStop(1, 'rgba(232,221,200,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.arc(cloud.x, cloud.y, cloud.r, 0, Math.PI * 2);
+function drawNoise(ctx, ev) {
+  const k = ev.life / ev.maxLife;
+  const r = ev.r * (1.15 - k * 0.55);
+  const alpha = k * 0.55;
+  const col = ev.type === 'cork' ? `rgba(255,176,32,${alpha})` : `rgba(255,255,255,${alpha * 0.8})`;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(ev.x, ev.y, r, 0, Math.PI * 2);
+  ctx.strokeStyle = col;
+  ctx.lineWidth = ev.type === 'cork' ? 2.6 : 1.6;
+  ctx.setLineDash(ev.type === 'cork' ? [] : [5, 6]);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawCloud(ctx, c) {
+  const k = Math.max(0, c.life / c.maxLife);
+  const r = c.r * (0.86 + 0.14 * Math.sin(c.life * 2.4));
+  ctx.save();
+  const g = ctx.createRadialGradient(c.x, c.y, 6, c.x, c.y, r);
+  g.addColorStop(0, `rgba(240,244,248,${0.62 * Math.min(1, k * 2)})`);
+  g.addColorStop(0.7, `rgba(214,224,236,${0.44 * Math.min(1, k * 2)})`);
+  g.addColorStop(1, 'rgba(214,224,236,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(c.x, c.y, r * 0.82, 0, Math.PI * 2);
+  ctx.setLineDash([4, 7]);
+  ctx.strokeStyle = `rgba(255,255,255,${0.7 * Math.min(1, k * 2)})`;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+  if (k > 0.25) {
+    const txt = 'LINT CLOUD';
+    const tw = measure(ctx, txt, { size: 9.5, weight: 'bold' });
+    roundRectPath(ctx, c.x - tw / 2 - 6, c.y - 9, tw + 12, 16, 4);
+    ctx.fillStyle = 'rgba(30,34,40,0.85)';
     ctx.fill();
-    for (let i = 0; i < 7; i++) {
-      const ang = i * 1.7 + cloud.x * 0.01;
-      const rr = cloud.r * (0.25 + ((i * 37) % 50) / 100);
-      circle(ctx, cloud.x + Math.cos(ang) * rr, cloud.y + Math.sin(ang) * rr, 5 + (i % 3) * 2, `rgba(240,232,214,${0.1 * a})`);
-    }
+    label(ctx, txt, c.x, c.y + 3, { size: 9.5, weight: 'bold', color: '#eef3f8', align: 'center' });
   }
+}
 
-  // Noise rings
-  for (const ev of state.noiseEvents) {
-    const t = 1 - ev.life / ev.maxLife;
-    const r = ev.r * (0.28 + 0.72 * t);
-    const a = Math.max(0, ev.life / ev.maxLife) * 0.6;
-    const rgb = ev.type === 'eye' ? '255,90,106' : ev.type === 'step' || ev.type === 'cork' || ev.type === 'deskBell' ? '255,190,90' : '232,217,174';
-    ctx.save();
-    ctx.strokeStyle = `rgba(${rgb},${a})`;
-    ctx.lineWidth = ev.type === 'step' || ev.type === 'cork' ? 1.9 : 1.2;
-    ctx.beginPath();
-    ctx.arc(ev.x, ev.y, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
+function drawCorkMarker(ctx, state) {
+  const lc = state.lastCork;
+  if (!lc || lc.life <= 0) return;
+  const t = state.time ?? 0;
+  const k = lc.life / lc.maxLife;
+  const pulse = 0.5 + 0.5 * Math.sin(t * 12);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(lc.x, lc.y, 16 + pulse * 6, 0, Math.PI * 2);
+  ctx.strokeStyle = `rgba(255,176,32,${0.5 + 0.4 * k})`;
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  const txt = 'CLATTER';
+  const tw = measure(ctx, txt, { size: 10, weight: 'bold' });
+  roundRectPath(ctx, lc.x - tw / 2 - 7, lc.y - 36, tw + 14, 17, 4);
+  ctx.fillStyle = 'rgba(52,30,6,0.94)';
+  ctx.fill();
+  ctx.strokeStyle = C.amber;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  label(ctx, txt, lc.x, lc.y - 23.5, { size: 10, weight: 'bold', color: '#ffe2a8', align: 'center' });
+  ctx.restore();
+}
 
-  // Cork resting mark
-  if (state.lastCork && state.lastCork.life > 0) {
-    const c = state.lastCork;
-    const a = Math.min(1, c.life / 0.5);
-    ctx.save();
-    ctx.globalAlpha = a;
-    circle(ctx, c.x, c.y, 5, '#d9b98a', '#7a5a34', 1.3);
-    circle(ctx, c.x - 1.4, c.y - 1.2, 1.4, 'rgba(255,255,255,0.4)');
-    ctx.strokeStyle = 'rgba(255,190,90,0.55)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath();
-    ctx.arc(c.x, c.y, 10 + (1 - a) * 6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Landings
-  for (const l of state.landings) {
-    const a = Math.max(0, l.life / l.maxLife);
-    const t = 1 - a;
-    ctx.save();
-    ctx.strokeStyle = l.type === 'cork' ? `rgba(255,190,90,${a * 0.85})` : `rgba(232,221,200,${a * 0.85})`;
-    ctx.lineWidth = 1.3;
-    ctx.beginPath();
-    ctx.arc(l.x, l.y, 5 + t * 16, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // Projectiles
+function drawProjectiles(ctx, state) {
   for (const pr of state.projectiles) {
-    const t = Math.min(1, pr.t / pr.dur);
-    const x = pr.sx + (pr.ex - pr.sx) * t;
-    const y = pr.sy + (pr.ey - pr.sy) * t - Math.sin(Math.PI * t) * 12;
+    const k = Math.min(1, pr.t / pr.dur);
+    const x = pr.sx + (pr.ex - pr.sx) * k;
+    const y = pr.sy + (pr.ey - pr.sy) * k;
+    const arc = Math.sin(k * Math.PI) * 14;
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(pr.spin);
+    ctx.beginPath();
+    ctx.ellipse(x, y + arc * 0.3 + 4, 6, 3.4, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(18,12,8,0.28)';
+    ctx.fill();
     if (pr.type === 'cork') {
-      circle(ctx, 0, 0, 4.6, '#d9b98a', '#7a5a34', 1.2);
-      ctx.strokeStyle = 'rgba(122,90,52,0.7)';
-      ctx.lineWidth = 0.9;
+      circle(ctx, x, y - arc, 5.4, '#d8a35c', '#3a2408', 2);
       ctx.beginPath();
-      ctx.moveTo(-3, -1.4);
-      ctx.lineTo(3, -1.4);
-      ctx.moveTo(-3, 1.4);
-      ctx.lineTo(3, 1.4);
+      ctx.arc(x, y - arc, 2.2, pr.spin, pr.spin + 2.4);
+      ctx.strokeStyle = '#5a3a14';
+      ctx.lineWidth = 1.4;
       ctx.stroke();
     } else {
-      circle(ctx, 0, 0, 4.6, 'rgba(240,232,214,0.88)', '#c9bfa8', 1);
+      circle(ctx, x, y - arc, 7, '#f2f5f8', '#5a6470', 1.8);
+      circle(ctx, x - 2, y - arc - 2, 2.2, '#ffffff');
     }
     ctx.restore();
   }
+}
 
-  // Pickups: ring plus rising text
-  for (const pk of state.pickups) {
-    const a = Math.max(0, Math.min(1, pk.life / pk.maxLife));
-    const t = 1 - a;
-    const y = pk.y - t * 16;
+function drawLandings(ctx, state) {
+  for (const l of state.landings) {
+    const k = 1 - l.life / l.maxLife;
+    const r = 8 + k * 26;
     ctx.save();
-    ctx.globalAlpha = Math.min(1, a * 1.6);
-    ctx.strokeStyle = pk.color;
-    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(pk.x, pk.y, 8 + t * 22, 0, Math.PI * 2);
+    ctx.arc(l.x, l.y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = l.type === 'cork' ? `rgba(255,190,60,${1 - k})` : `rgba(240,246,252,${1 - k})`;
+    ctx.lineWidth = 3 * (1 - k) + 1;
     ctx.stroke();
-    setFont(ctx, 10.5, { weight: 'bold' });
-    if ('letterSpacing' in ctx) ctx.letterSpacing = '0.6px';
-    const tw = ctx.measureText(pk.text).width;
-    roundRectPath(ctx, pk.x - tw / 2 - 6, y - 10, tw + 12, 16, 4);
-    ctx.fillStyle = 'rgba(10,7,6,0.85)';
-    ctx.fill();
-    ctx.fillStyle = pk.color;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(pk.text, pk.x, y - 1.5);
     ctx.restore();
   }
+}
+
+function drawPickups(ctx, state) {
+  for (const pk of state.pickups) {
+    const k = pk.life / pk.maxLife;
+    const rise = (1 - k) * 26;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, k * 2.2);
+    label(ctx, pk.text, pk.x, pk.y - 18 - rise, {
+      size: 13,
+      weight: 'bold',
+      color: pk.color ?? C.green,
+      align: 'center',
+      shadow: 'rgba(0,0,0,0.95)',
+    });
+    ctx.restore();
+  }
+}
+
+export function drawParticles(ctx, state) {
+  for (const ev of state.noiseEvents) drawNoise(ctx, ev);
+  for (const c of state.clouds) drawCloud(ctx, c);
+  drawCorkMarker(ctx, state);
+  drawProjectiles(ctx, state);
+  drawLandings(ctx, state);
+  drawPickups(ctx, state);
 }

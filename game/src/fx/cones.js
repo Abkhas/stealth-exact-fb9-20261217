@@ -1,29 +1,62 @@
-// Clipped warden lantern cones, amber on rounds and red when fixed on the player.
-import { CONE } from '../config.js';
-import { lanternPos } from '../world/patrol.js';
+// Warden lantern cones: raycast-clipped polygons with a saturated fill, dark outline and white edge.
+import { CONE, COLORS as C } from '../config.js';
 import { conePolygon } from '../world/raycast.js';
+import { lanternPos } from '../world/patrol.js';
+
+function tracePoly(ctx, pts) {
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.closePath();
+}
+
+function drawOne(ctx, state, w) {
+  const lp = lanternPos(w);
+  const red = w.state === 'SEEN' || w.coneRed;
+  const pts = conePolygon(lp.x, lp.y, w.angle, w.coneHalf, w.coneLen, state.blockSegs ?? state.walls, [], CONE.rays);
+  ctx.save();
+  tracePoly(ctx, pts);
+  const g = ctx.createRadialGradient(lp.x, lp.y, 6, lp.x, lp.y, w.coneLen);
+  if (red) {
+    g.addColorStop(0, 'rgba(255,96,110,0.86)');
+    g.addColorStop(0.5, 'rgba(255,52,72,0.62)');
+    g.addColorStop(1, 'rgba(220,28,52,0.36)');
+  } else {
+    g.addColorStop(0, 'rgba(255,206,96,0.82)');
+    g.addColorStop(0.5, 'rgba(255,176,32,0.52)');
+    g.addColorStop(1, 'rgba(255,150,20,0.30)');
+  }
+  ctx.fillStyle = g;
+  ctx.fill();
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = red ? 'rgba(58,8,16,0.92)' : 'rgba(40,24,8,0.9)';
+  ctx.lineWidth = 4.6;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.94)';
+  ctx.lineWidth = 1.7;
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawLantern(ctx, w) {
+  const lp = lanternPos(w);
+  const red = w.state === 'SEEN' || w.coneRed;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(lp.x, lp.y, 10, 0, Math.PI * 2);
+  ctx.fillStyle = red ? 'rgba(255,70,86,0.4)' : 'rgba(255,214,102,0.42)';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(lp.x, lp.y, 4.6, 0, Math.PI * 2);
+  ctx.fillStyle = red ? '#ffd0d6' : '#fff3c4';
+  ctx.fill();
+  ctx.strokeStyle = C.wallDark;
+  ctx.lineWidth = 1.8;
+  ctx.stroke();
+  ctx.restore();
+}
 
 export function drawCones(ctx, state) {
-  for (const w of state.wardens) {
-    const lp = lanternPos(w);
-    const pts = conePolygon(lp.x, lp.y, w.angle, w.coneHalf, w.coneLen, state.walls, state.coverRects, CONE.rays);
-    if (pts.length < 3) continue;
-    const red = Boolean(w.coneRed) || w.state === 'SEEN';
-    const rgb = red ? '255,90,106' : '255,190,90';
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(pts[0].x, pts[0].y);
-    for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.closePath();
-    const g = ctx.createRadialGradient(lp.x, lp.y, 4, lp.x, lp.y, w.coneLen);
-    g.addColorStop(0, `rgba(${rgb},0.26)`);
-    g.addColorStop(0.55, `rgba(${rgb},0.12)`);
-    g.addColorStop(1, `rgba(${rgb},0.03)`);
-    ctx.fillStyle = g;
-    ctx.fill();
-    ctx.strokeStyle = `rgba(${rgb},${red ? 0.55 : 0.4})`;
-    ctx.lineWidth = red ? 1.3 : 1;
-    ctx.stroke();
-    ctx.restore();
-  }
+  for (const w of state.wardens) drawOne(ctx, state, w);
+  for (const w of state.wardens) drawLantern(ctx, w);
 }

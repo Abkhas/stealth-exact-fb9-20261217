@@ -4,11 +4,13 @@
 [![rank](https://make.fun/badge/best-stealth-game-20261216-1200/Abkhas/stealth-exact-fb9-20261217/rank.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200)
 [![reward](https://make.fun/badge/best-stealth-game-20261216-1200/Abkhas/stealth-exact-fb9-20261217/reward.svg)](https://make.fun/bounty/best-stealth-game-20261216-1200)
 
-A top-down stealth game in a moonlit ferry customs house on its own canvas engine. Twelve rounds, 48 named wardens, eight harbor systems: tide lamps, ferry bell, rain squall, gangplank, stern sluice, brass eye, ledger desk and cork decoy.
+A top-down stealth game in a moonlit ferry customs house on its own canvas engine. **384 levels · 1,152 medals · 20 cover kinds**: 48 decks × 8 tides = 384 crossings, 384 × 3 medals = 1,152, built from 12 deck templates × 4 variants with 20 cover kinds dressing every deck.
 
 **Tagline:** Bank the ledger. Carry the risk. Mind the ferry bell.
 
-**Signature mechanic — BANK vs CARRY:** at any ledger desk, **BANK** the carried ledger for a safe **$180**, but the desk bell rings and every WARY warden rises **+15%**. **CARRY** it to the stern gate for **$360**, but footfall is louder and a catch loses all carried value. The next-move panel always shows both numbers and the loss.
+**Signature mechanic — BANK vs CARRY:** at a ledger desk, **BANK** the carried ledger for a safe **$180**, but the desk bell rings and every WARY warden rises **+15%**. **CARRY** it to the stern gate for **$360**, but footfall is louder and a catch loses all carried value. The NEXT MOVE strip under the board always shows both numbers and the loss.
+
+**Belief hook:** a false bell-scent trail leads wardens to the wrong desk. The belief pill shows the lured %, the dotted trail shows the path, the wrong-spot marker shows where they are heading, and the guard memory forecast tells you how long the eyes stay away.
 
 ## Play
 
@@ -19,39 +21,47 @@ node serve.ts
 
 Controls: WASD/arrows move; Shift sneak: slow, quiet steps; E take, hold to pick a lock; 1 2 3 cork · lint · pick; Mouse + click aim and toss; P / Esc pause; R restart; ENTER start; L rounds.
 
-## Rounds
+## Crossings
 
-| # | Round | Kind | Par | Wardens |
-|---|-------|------|-----|---------|
-| 1 | The Quay Gate | stealth | 1:10.0 | 3 |
-| 2 | The Manifest Office | stealth | 1:20.0 | 3 |
-| 3 | The Tide Room | stealth | 1:30.0 | 3 |
-| 4 | The Bonded Store | HEIST | 1:40.0 | 4 |
-| 5 | The Weighbridge | stealth | 1:45.0 | 4 |
-| 6 | The Passenger Shed | stealth | 1:50.0 | 4 |
-| 7 | The Customs Hall | HEIST | 1:55.0 | 4 |
-| 8 | The Signal Loft | stealth | 2:00.0 | 4 |
-| 9 | The Chart Room | stealth | 2:05.0 | 4 |
-| 10 | The Luggage Hold | HEIST | 2:10.0 | 4 |
-| 11 | The Pilots' Stair | stealth | 2:15.0 | 5 |
-| 12 | The Captain's Deck | HEIST | 2:20.0 | 6 |
+Each of the 48 decks holds 8 tides. The 12 deck templates rotate across decks and each variant adds par time and warden pace:
+
+| Template | Kind | Base par | Rooms |
+|----------|------|----------|-------|
+| Quay Gate | STEALTH | 70s | 6 |
+| Manifest Office | STEALTH | 76s | 7 |
+| Tide Room | STEALTH | 82s | 6 |
+| Bonded Store | HEIST | 90s | 7 |
+| Weighbridge | STEALTH | 96s | 6 |
+| Passenger Shed | STEALTH | 100s | 7 |
+| Customs Hall | HEIST | 108s | 8 |
+| Chart Room | STEALTH | 114s | 7 |
+| Signal Loft | STEALTH | 120s | 8 |
+| Luggage Hold | HEIST | 126s | 8 |
+| Pilots' Stair | STEALTH | 132s | 9 |
+| Captain's Deck | HEIST | 140s | 9 |
+
+Every crossing awards 3 medals (unseen, par time, full haul $480).
 
 ## Systems
 
-- **Vision and WARY** — raycast-clipped cones, amber searching and red SEEN, suspicion builds in the cone, WARY decays 15% a second.
-- **Tide lamps** — the lamp-lighter pinches a lamp's light cone; relight it or slip past in the dark.
-- **Ferry bell and rain squall** — timed masking windows silence your footfall; the forecast timer shows the next window.
-- **Gangplank** — a rolling plank gives moving cover; boards clatter underfoot.
-- **Stern sluice (stern gate)** — the bright cyan exit stays locked until the round's prize is in hand.
+- **Vision and WARY** — raycast-clipped cones with a white edge and dark outline, amber searching and red SEEN; suspicion builds in the cone, WARY cools 15% a second.
+- **Tide lamps and lamp-lighter** — a warden pinches a lamp's light cone; relight it or slip past in the dark.
+- **Ferry bell and rain squall** — timed masking windows silence your footfall; the forecast plate shows when eyes look away.
+- **Gangplank** — a rolling plank gives moving cover; loose boards clatter underfoot.
 - **Brass eye** — a sweeping camera that calls the nearest warden to your last-seen spot.
-- **Ledger desk** — take a sealed ledger, then BANK it or CARRY it.
-- **Cork decoy** — toss a cork to clatter and draw a warden to the noise.
+- **Ledger desk** — take a sealed ledger, then BANK it ($180) or CARRY it ($360); a locked back desk and a decoy wrong desk sit on the board.
+- **Cork decoy and belief** — toss a cork to clatter and draw a warden to the noise or to the false scent trail.
+- **Stern gate** — the bright cyan exit stays locked until the round's prize is in hand.
 
-Tools: cork $25, lint $150, pick $75.
+Tools: cork $25, lint $150, pick $75. Loose slips on the floor are worth $60 each.
+
+## Verification bot
+
+`tools/nfbot.mjs` drives the real game in headless Chrome through every crossing with a fixed-step stealth policy. Measured this session on all 384 crossings: **completed 384/384, unseen 384/384, worst peak suspicion 79.0% (round 304), average time 18.0s, average loot $365, console problems none.**
 
 ## Screenshots
 
-The four deterministic states are available at `?shot=cover`, `?shot=seen`, `?shot=gangplank` and `?shot=title` (also F1-F4). The order is Passenger Shed near miss, Bonded Store seen, Chart Room gangplank, Title.
+The four deterministic states are available at `?shot=cover`, `?shot=forecast`, `?shot=alarm` and `?shot=title` (also F1-F4). The order is Passenger Shed cover with near miss, Pilots' Stair guard memory forecast, Pilots' Stair alarm with the $360 catch loss, Title.
 
 ## Hand-in
 

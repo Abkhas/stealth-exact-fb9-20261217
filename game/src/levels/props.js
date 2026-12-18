@@ -1,18 +1,14 @@
-// Small constructors used by the twelve harbor level files.
+// Constructors used by the generated crossing levels.
 export const lamp = (x, y, lit = true) => ({ x, y, lit });
-
-export const crate = (x, y) => ({ type: 'crate', x, y, w: 22, h: 18 });
-export const barrel = (x, y) => ({ type: 'barrel', x, y, w: 18, h: 18 });
-export const shelf = (x, y) => ({ type: 'shelf', x, y, w: 32, h: 14 });
-export const bench = (x, y) => ({ type: 'bench', x, y, w: 36, h: 14 });
 
 export const desk = (x, y, opts = {}) => ({
   id: opts.id ?? `desk-${x}-${y}`,
   x,
   y,
-  w: 44,
-  h: 26,
-  locked: opts.locked ?? false,
+  w: opts.w ?? 46,
+  h: opts.h ?? 26,
+  locked: !!opts.locked,
+  decoy: !!opts.decoy,
   label: opts.label ?? 'LEDGER DESK',
   ledger: opts.ledger ?? 'sealed',
 });
@@ -39,34 +35,14 @@ export const warden = (name, route, opts = {}) => {
   };
 };
 
-export const points = (arr) => arr.map(([x, y]) => ({ x, y }));
+// Two-point horizontal sweep across the top of a room, bouncing end to end.
+export const roomRoute = (room) => [
+  { x: room.x + 34, y: room.y + 34 },
+  { x: room.x + room.w - 34, y: room.y + 34 },
+];
 
-export function roomCenter(rooms, index) {
-  const r = rooms[index];
-  return { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-}
-
-export function roomRoute(rooms, index, inset = 48) {
-  const r = rooms[index];
-  return [
-    { x: r.x + inset, y: r.y + inset },
-    { x: r.x + r.w - inset, y: r.y + inset },
-    { x: r.x + r.w - inset, y: r.y + r.h - inset },
-    { x: r.x + inset, y: r.y + r.h - inset },
-  ];
-}
-
-export function rectRoute(x0, y0, x1, y1) {
-  return [
-    { x: x0, y: y0 },
-    { x: x1, y: y0 },
-    { x: x1, y: y1 },
-    { x: x0, y: y1 },
-  ];
-}
-
-export function openExit(rooms, index, exit, width = 52) {
-  const r = rooms[index];
-  r.doors.push({ side: 'e', at: exit.y, width });
-  return rooms;
-}
+// Hall sweep from the left opening to the right opening.
+export const hallRoute = () => [
+  { x: 120, y: 300 },
+  { x: 760, y: 300 },
+];

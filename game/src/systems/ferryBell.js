@@ -2,6 +2,7 @@
 import { playBell } from '../audio/bell.js';
 import { BUBBLES } from '../text/labels.js';
 import { sendWardenTo, swapRoutes } from '../world/patrol.js';
+import { ringBelief } from './belief.js';
 
 export function initFerryBell(def = {}) {
   return {
@@ -49,17 +50,8 @@ export function ringFerryBell(state) {
     }
   }
 
-  // Wary wardens hear the bell and learn the last room the thief was seen in.
-  const room = state.lastSeenRoom;
-  if (room) {
-    for (const w of state.wardens) {
-      if (w.state !== 'WARY') continue;
-      sendWardenTo(w, room.x, room.y, state, 'WARY');
-      w.suspicion = Math.max(w.suspicion, 30);
-      w.bubble = BUBBLES.bell;
-      w.bubbleTimer = 2.8;
-    }
-  }
+  // The bell rings a false scent: wardens follow the dotted trail to the wrong desk.
+  ringBelief(state, 'bell');
   playBell();
 }
 
