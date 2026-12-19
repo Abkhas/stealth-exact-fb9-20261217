@@ -10,7 +10,7 @@ export function drawTitle(ctx) {
   drawHarborBands(ctx);
 
   caps(ctx, TITLE.eyebrow, VIEW.w / 2, 44, {
-    size: 11.5,
+    size: 12.5,
     color: COLORS.gold,
     align: 'center',
     spacing: 3,
@@ -21,26 +21,26 @@ export function drawTitle(ctx) {
   drawWordmarkLine(ctx, TITLE.line2, VIEW.w / 2, 186, 86, 3, 860);
 
   label(ctx, TITLE.tagline, VIEW.w / 2, 216, {
-    size: 16,
+    size: 17,
     color: COLORS.cream,
     align: 'center',
     italic: true,
   });
 
   label(ctx, TITLE.start, VIEW.w / 2, 240, {
-    size: 13.5,
+    size: 14.5,
     weight: 'bold',
     color: COLORS.green,
     align: 'center',
     spacing: 0.4,
   });
 
-  drawDecksPanel(ctx, 100, 252, 400, 300);
-  drawHandsPanel(ctx, 524, 252, 400, 300);
-  drawScaleStrip(ctx, 100, 562, 824, 46);
+  drawDecksPanel(ctx, 100, 252, 400, 286);
+  drawHandsPanel(ctx, 524, 252, 400, 286);
+  drawScaleStrip(ctx, 100, 548, 824, 66);
 
-  label(ctx, TITLE.footer, VIEW.w / 2, 628, {
-    size: 11.5,
+  label(ctx, TITLE.footer, VIEW.w / 2, 632, {
+    size: 12.5,
     weight: 'bold',
     color: COLORS.muted,
     align: 'center',
@@ -115,25 +115,28 @@ function drawHarborBands(ctx) {
 function drawDecksPanel(ctx, x, y, w, h) {
   plate(ctx, x, y, w, h, { fill: COLORS.panelDark, border: COLORS.border, r: 5, shadow: true });
   caps(ctx, TITLE.roundsHeading, x + 18, y + 25, {
-    size: 10.5,
+    size: 12,
     color: COLORS.gold,
-    spacing: 1.2,
+    spacing: 1.0,
     weight: 'bold',
   });
   line(ctx, x + 18, y + 35, x + w - 18, y + 35, 'rgba(201,164,92,0.45)', 1);
-  let ry = y + 56;
+  let ry = y + 55;
   for (let d = 0; d < 8; d++) {
     const meta = ROUND_META[d * TIDES];
     const from = d * TIDES + 1;
     const to = from + TIDES - 1;
-    circle(ctx, x + 30, ry - 4, 11, COLORS.panel, COLORS.gold, 1.4);
-    label(ctx, String(d + 1), x + 30, ry - 0.4, { size: 10.5, weight: 'bold', color: COLORS.paleGold, align: 'center' });
-    label(ctx, meta.name, x + 48, ry, { size: 13, weight: 'bold', color: COLORS.paleGold });
-    label(ctx, `${from}–${to}`, x + w - 18, ry, { size: 11, weight: 'bold', color: COLORS.cream, align: 'right' });
-    ry += 27.5;
+    const kindColor = meta.kind === 'HEIST' ? COLORS.amber : COLORS.green;
+    circle(ctx, x + 29, ry - 4, 11.5, COLORS.panel, COLORS.gold, 1.5);
+    label(ctx, String(d + 1), x + 29, ry - 0.2, { size: 11.5, weight: 'bold', color: COLORS.paleGold, align: 'center' });
+    label(ctx, meta.name, x + 47, ry, { size: 12.5, weight: 'bold', color: COLORS.paleGold });
+    plate(ctx, x + 164, ry - 12, 58, 17, { fill: 'rgba(18,32,42,0.95)', border: kindColor, r: 3, lw: 1 });
+    label(ctx, meta.kind, x + 193, ry + 0.5, { size: 9.5, weight: 'bold', color: kindColor, align: 'center', spacing: 0.4 });
+    label(ctx, `${from}–${to} · par ${meta.par}s`, x + w - 18, ry, { size: 10.5, weight: 'bold', color: COLORS.cream, align: 'right' });
+    ry += 25.5;
   }
-  label(ctx, `Decks 1–8 of ${DECKS} · 8 tides each · every crossing is playable`, x + 18, y + h - 14, {
-    size: 10.5,
+  label(ctx, `Decks 1–8 of ${DECKS} · 8 tides each · every crossing is playable`, x + 18, y + h - 12, {
+    size: 11.5,
     weight: 'bold',
     color: COLORS.muted,
   });
@@ -142,57 +145,57 @@ function drawDecksPanel(ctx, x, y, w, h) {
 function drawHandsPanel(ctx, x, y, w, h) {
   plate(ctx, x, y, w, h, { fill: COLORS.panelDark, border: COLORS.border, r: 5, shadow: true });
   caps(ctx, TITLE.handsHeading, x + 18, y + 25, {
-    size: 10.5,
+    size: 12,
     color: COLORS.gold,
-    spacing: 1.2,
+    spacing: 1.0,
     weight: 'bold',
   });
   line(ctx, x + 18, y + 35, x + w - 18, y + 35, 'rgba(201,164,92,0.45)', 1);
-  let ry = y + 58;
+  let ry = y + 56;
   for (const row of TITLE_ROWS) {
     const keys = Array.isArray(row.keys) ? row.keys.join(' ') : row.keys;
-    const kw = Math.max(64, measure(ctx, keys, { size: 10.5, weight: 'bold' }) + 16);
-    plate(ctx, x + 18, ry - 13, kw, 20, { fill: '#1a1410', border: COLORS.borderDim, r: 3 });
-    label(ctx, keys, x + 18 + kw / 2, ry + 1, {
-      size: 10.5,
+    const kw = Math.max(72, measure(ctx, keys, { size: 11.5, weight: 'bold' }) + 16);
+    plate(ctx, x + 18, ry - 13, kw, 21, { fill: '#1a1410', border: COLORS.borderDim, r: 3 });
+    label(ctx, keys, x + 18 + kw / 2, ry + 1.5, {
+      size: 11.5,
       weight: 'bold',
       color: COLORS.paleGold,
       align: 'center',
     });
-    label(ctx, row.text, x + 18 + kw + 10, ry + 1, { size: 11.5, weight: 'bold', color: COLORS.cream });
-    ry += 24.5;
+    label(ctx, row.text, x + 18 + kw + 10, ry + 1.5, { size: 12.5, weight: 'bold', color: COLORS.cream });
+    ry += 25.5;
   }
 
   // BANK / CARRY box.
   const bx = x + 16;
-  const by = y + 198;
+  const by = y + 196;
   const bw = w - 32;
-  const bh = 88;
+  const bh = 80;
   plate(ctx, bx, by, bw, bh, { fill: 'rgba(24,16,10,0.95)', border: COLORS.gold, r: 4 });
-  caps(ctx, 'BANK OR CARRY', bx + 12, by + 18, {
-    size: 10.5,
+  caps(ctx, 'BANK OR CARRY', bx + 12, by + 17, {
+    size: 11.5,
     color: COLORS.gold,
-    spacing: 1.4,
+    spacing: 1.2,
     weight: 'bold',
   });
-  label(ctx, `$${LEDGER.bank}`, bx + 12, by + 43, { size: 16, weight: 'bold', color: COLORS.green });
-  label(ctx, `BANK — safe; desk bell raises WARY +${LEDGER.bellRise}%`, bx + 68, by + 42, {
-    size: 10.5,
+  label(ctx, `$${LEDGER.bank}`, bx + 12, by + 41, { size: 17, weight: 'bold', color: COLORS.green });
+  label(ctx, `BANK — safe; desk bell raises WARY +${LEDGER.bellRise}%`, bx + 70, by + 40, {
+    size: 11.5,
     weight: 'bold',
     color: COLORS.cream,
   });
-  label(ctx, `$${LEDGER.carry}`, bx + 12, by + 70, { size: 16, weight: 'bold', color: COLORS.cyan });
-  label(ctx, 'CARRY — to the STERN GATE; a catch loses all', bx + 68, by + 69, {
-    size: 10.5,
+  label(ctx, `$${LEDGER.carry}`, bx + 12, by + 67, { size: 17, weight: 'bold', color: COLORS.cyan });
+  label(ctx, 'CARRY — to the STERN GATE; a catch loses all', bx + 70, by + 66, {
+    size: 11.5,
     weight: 'bold',
     color: COLORS.cream,
   });
 }
 
 function drawScaleStrip(ctx, x, y, w, h) {
-  plate(ctx, x, y, w, h, { fill: '#1c2a22', border: COLORS.green, r: 5, lw: 2 });
-  const headline = `${TOTAL_LEVELS} levels · ${TOTAL_MEDALS.toLocaleString('en-US')} medals · ${COVER_KINDS.length} cover kinds`;
-  label(ctx, headline, x + 16, y + 21, { size: 16, weight: 'bold', color: '#d9ffe6' });
+  plate(ctx, x, y, w, h, { fill: '#1c2a22', border: COLORS.green, r: 6, lw: 2.4 });
+  const headline = `${TOTAL_LEVELS} CROSSINGS · ${TOTAL_MEDALS.toLocaleString('en-US')} MEDALS · ${COVER_KINDS.length} COVER KINDS`;
+  label(ctx, headline, x + 18, y + 30, { size: 24, weight: 'bold', color: '#e6fff0' });
   const arith = `${DECKS} decks × ${TIDES} tides = ${TOTAL_LEVELS} crossings  ·  ${TOTAL_LEVELS} × 3 medals = ${TOTAL_MEDALS.toLocaleString('en-US')}  ·  ${COVER_KINDS.length} cover kinds on every deck`;
-  label(ctx, arith, x + 16, y + 38, { size: 11.5, weight: 'bold', color: COLORS.cream });
+  label(ctx, arith, x + 18, y + 53, { size: 12.5, weight: 'bold', color: COLORS.cream });
 }

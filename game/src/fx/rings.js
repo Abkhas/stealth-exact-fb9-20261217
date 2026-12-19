@@ -1,5 +1,5 @@
 // Ground rings and routes: patrol lines, the false bell-scent trail, the exit route and hearing radius.
-import { COLORS as C } from '../config.js';
+import { COLORS as C, CONE } from '../config.js';
 import { buildNavGrid, NAV_NX } from '../world/nav.js';
 import { planPath } from '../world/routePlan.js';
 import { hearingRadius, footfallWord } from '../systems/footfall.js';
@@ -18,8 +18,8 @@ export function drawRoutes(ctx, state) {
     ctx.moveTo(w.route[0].x, w.route[0].y);
     for (let i = 1; i < w.route.length; i++) ctx.lineTo(w.route[i].x, w.route[i].y);
     ctx.closePath();
-    ctx.strokeStyle = w.state === 'SEEN' ? 'rgba(120,20,30,0.35)' : 'rgba(40,30,20,0.30)';
-    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = w.state === 'SEEN' ? 'rgba(120,20,30,0.52)' : 'rgba(40,30,20,0.42)';
+    ctx.lineWidth = 2.2;
     ctx.stroke();
   }
   ctx.restore();
@@ -27,8 +27,8 @@ export function drawRoutes(ctx, state) {
   for (const w of state.wardens) {
     for (const pt of w.route ?? []) {
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y, 2.2, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(40,30,20,0.45)';
+      ctx.arc(pt.x, pt.y, 2.7, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(40,30,20,0.58)';
       ctx.fill();
     }
   }
@@ -98,6 +98,24 @@ export function beliefPillRect(ctx, belief) {
   return { x: pt.x - 28 - pw, y: pt.y, w: pw, h: 22 };
 }
 
+function pointAlong(pts, d) {
+  let left = d;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const len = Math.hypot(b.x - a.x, b.y - a.y);
+    if (len < 0.01) continue;
+    if (left <= len) {
+      const t = left / len;
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+    }
+    left -= len;
+  }
+  const a = pts[pts.length - 2];
+  const b = pts[pts.length - 1];
+  return { x: b.x, y: b.y, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+}
+
 export function drawExitRoute(ctx, state) {
   if (state.botMode) return;
   const p = state.player;
@@ -112,44 +130,62 @@ export function drawExitRoute(ctx, state) {
     if (!state.navGrid) state.navGrid = buildNavGrid(state.walls, state.coverRects, 8);
     const raw = planPath(p.x, p.y, ex.x, ex.y, {
       free: state.navGrid,
-      wardens: [],
-      segs: [],
-      coneHalf: 0,
-      coneLen: 0,
-      riskWeight: 0,
-      maxNodes: 3500,
+      wardens: state.wardens,
+      segs: state.blockSegs ?? state.walls,
+      coneHalf: CONE.half,
+      coneLen: CONE.len,
+      riskWeight: 2.2,
+      maxNodes: 4000,
     });
     pts = raw ? simplify(raw) : null;
     state._exitRoute = { bucket, pts };
   }
   if (!pts || pts.length < 2) return;
+  const path = [{ x: p.x, y: p.y }, ...pts.slice(1, -1), { x: ex.x - 40, y: ex.y }];
+  let total = 0;
+  for (let i = 0; i < path.length - 1; i++) total += Math.hypot(path[i + 1].x - path[i].x, path[i + 1].y - path[i].y);
   ctx.save();
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const pass of [0, 1]) {
+  // Fat route arrow: dark casing, saturated cyan body and white core.
+  for (const pass of [0, 1, 2]) {
     ctx.beginPath();
-    ctx.moveTo(p.x, p.y);
-    for (let i = 1; i < pts.length - 1; i++) ctx.lineTo(pts[i].x, pts[i].y);
-    ctx.lineTo(ex.x - 30, ex.y);
-    ctx.setLineDash(pass === 0 ? [] : [9, 7]);
-    ctx.lineDashOffset = -(state.time ?? 0) * 30;
-    ctx.strokeStyle = pass === 0 ? 'rgba(6,26,34,0.75)' : 'rgba(25,211,238,0.95)';
-    ctx.lineWidth = pass === 0 ? 7 : 3.4;
+    ctx.moveTo(path[0].x, path[0].y);
+    for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+    ctx.strokeStyle = pass === 0 ? 'rgba(4,22,30,0.88)' : pass === 1 ? '#19d3ee' : 'rgba(255,255,255,0.92)';
+    ctx.lineWidth = pass === 0 ? 13 : pass === 1 ? 8 : 2.2;
     ctx.stroke();
   }
-  ctx.setLineDash([]);
+  // Chevrons along the route, pointing at the exit.
+  for (let d = 34; d < total - 20; d += 46) {
+    const q = pointAlong(path, d);
+    ctx.save();
+    ctx.translate(q.x, q.y);
+    ctx.rotate(q.angle);
+    ctx.beginPath();
+    ctx.moveTo(-7, -8);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(-7, 8);
+    ctx.strokeStyle = 'rgba(4,22,30,0.92)';
+    ctx.lineWidth = 6.4;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+    ctx.restore();
+  }
   // Arrowhead pointing into the gate.
-  const ax = ex.x - 30;
+  const ax = ex.x - 40;
   const ay = ex.y;
   ctx.beginPath();
-  ctx.moveTo(ax + 12, ay);
-  ctx.lineTo(ax - 4, ay - 9);
-  ctx.lineTo(ax - 4, ay + 9);
+  ctx.moveTo(ax + 18, ay);
+  ctx.lineTo(ax - 6, ay - 13);
+  ctx.lineTo(ax - 6, ay + 13);
   ctx.closePath();
   ctx.fillStyle = C.cyan;
   ctx.fill();
   ctx.strokeStyle = '#06202a';
-  ctx.lineWidth = 2;
+  ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
 }

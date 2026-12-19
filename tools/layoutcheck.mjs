@@ -35,8 +35,8 @@ const PAGE_FN = `(async () => {
   add('gangplank', gangplankLabelRect(ctx, s), 'static');
   gateLabelRects(ctx, s).forEach((r, i) => add(i ? 'gate:sub' : 'gate:title', r, 'static'));
   add('belief', beliefPillRect(ctx, s.belief), 'static');
-  const btw = measure(ctx, 'CLATTER', { size: 9.5, weight: 'bold' });
-  (s.boards ?? []).forEach((b, i) => add('board:' + i, { x: b.x + b.w / 2 - btw / 2, y: b.y + b.h / 2 - 6, w: btw, h: 12 }, 'static'));
+  const btw = measure(ctx, 'CLATTER', { size: 10.5, weight: 'bold' });
+  (s.boards ?? []).forEach((b, i) => add('board:' + i, { x: b.x + b.w / 2 - btw / 2, y: b.y + b.h / 2 - 6, w: btw, h: 13 }, 'static'));
   // Annotations.
   add('nearMiss', L.nearMissRect(s), 'plate');
   add('catchLoss', L.catchLossRect(s), 'plate');
@@ -45,15 +45,15 @@ const PAGE_FN = `(async () => {
   add('hint', L.hintRect(ctx, s), 'plate');
   // Player.
   const p = s.player;
-  add('player:ring', { x: p.x - 33.5, y: p.y - 33.5, w: 67, h: 67 }, 'player');
-  const yw = measure(ctx, 'YOU', { size: 10.5, weight: 'bold' });
-  add('player:YOU', { x: p.x - yw / 2 - 7, y: p.y + 36, w: yw + 14, h: 17 }, 'player');
+  add('player:ring', { x: p.x - 43, y: p.y - 43, w: 86, h: 86 }, 'player');
+  const yw = measure(ctx, 'YOU', { size: 12.5, weight: 'bold' });
+  add('player:YOU', { x: p.x - yw / 2 - 8, y: p.y + 44, w: yw + 16, h: 20 }, 'player');
   for (const b of badgeList(ctx, s)) add('badge:' + b.text, b, 'player');
   // Wardens.
   for (const w of s.wardens) {
     const st = wardenStack(ctx, w);
-    add('w:' + w.name + ':body', { x: w.x - 20.5, y: w.y - 20.5, w: 41, h: 41 }, 'w:' + w.name);
-    add('w:' + w.name + ':name', { x: st.nameX - st.nameW / 2, y: st.nameY - 10, w: st.nameW, h: 13 }, 'w:' + w.name);
+    add('w:' + w.name + ':body', { x: w.x - 22.5, y: w.y - 22.5, w: 45, h: 45 }, 'w:' + w.name);
+    add('w:' + w.name + ':name', { x: st.nameX - st.nameW / 2, y: st.nameY - 13, w: st.nameW, h: 16 }, 'w:' + w.name);
     add('w:' + w.name + ':chip', { x: st.chipX, y: st.chipY, w: st.chipW, h: st.chipH }, 'w:' + w.name);
     if (st.hasMarker) add('w:' + w.name + ':marker', { x: st.markerX - st.markerR, y: st.markerY - st.markerR, w: st.markerR * 2, h: st.markerR * 2 }, 'w:' + w.name);
   }

@@ -24,9 +24,8 @@ import { drawAnnotations } from './fx/annotations.js';
 import { drawHeader } from './hud/header.js';
 import { drawStatePanel } from './hud/statePanel.js';
 import { drawForecastPanel } from './hud/forecastPanel.js';
-import { drawRoster } from './hud/roster.js';
-import { drawClockPanel } from './hud/meters.js';
-import { drawThisRound } from './hud/roundsPanel.js';
+import { drawTideClockPanel } from './hud/tideClockPanel.js';
+import { drawStakesPanel } from './hud/stakesPanel.js';
 import { drawNextMoveStrip } from './hud/nextMoveStrip.js';
 import { drawFooter } from './hud/footer.js';
 import { drawSpeech, speechRect } from './hud/speech.js';
@@ -253,9 +252,8 @@ function drawGame(c, s) {
   drawHeader(c, s);
   drawStatePanel(c, s);
   drawForecastPanel(c, s);
-  drawRoster(c, s);
-  drawClockPanel(c, s);
-  drawThisRound(c, s);
+  drawTideClockPanel(c, s);
+  drawStakesPanel(c, s);
   drawNextMoveStrip(c, s);
   drawFooter(c, s);
 }

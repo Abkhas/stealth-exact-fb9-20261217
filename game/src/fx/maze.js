@@ -43,8 +43,8 @@ function drawWater(ctx, state) {
   ctx.restore();
   // Quay planks: boarding pier on the left, gangway landing on the right.
   const quays = [
-    { x: 0, y: 226, w: 12, h: 64 },
-    { x: 868, y: 206, w: 12, h: 104 },
+    { x: 0, y: 226, w: 8, h: 64 },
+    { x: 872, y: 206, w: 8, h: 104 },
   ];
   for (const q of quays) {
     ctx.fillStyle = C.quay;
@@ -230,8 +230,8 @@ function drawBoard(ctx, b) {
 // Board labels and room plates sit above the lantern cones so the text stays crisp.
 export function drawBoardLabels(ctx, state) {
   for (const b of state.boards) {
-    label(ctx, 'CLATTER', b.x + b.w / 2, b.y + b.h / 2 + 3.5, {
-      size: 9.5,
+    label(ctx, 'CLATTER', b.x + b.w / 2, b.y + b.h / 2 + 4, {
+      size: 10.5,
       weight: 'bold',
       color: '#3a2408',
       align: 'center',

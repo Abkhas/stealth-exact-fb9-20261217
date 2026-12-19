@@ -12,6 +12,58 @@
 </head>
 <body>
 <canvas id="game" width="1024" height="640" aria-label="The Night Ferry Ledger game viewport"></canvas>
-<script type="module" src="./src/main.js"></script>
+<script type="module">
+// Load order for the dossier outline: engine, vision, patrol, suspicion, noise, lure, loot,
+// alarm, levels, forecast, NEXT MOVE, actors, HUD, screens, audio, bot, shots, then the maze.
+import './src/config.js';
+import './src/engine/canvas.js';
+import './src/engine/input.js';
+import './src/engine/loop.js';
+import './src/engine/camera.js';
+import './src/world/raycast.js';
+import './src/world/patrol.js';
+import './src/systems/detection.js';
+import './src/systems/suspicion.js';
+import './src/systems/alarm.js';
+import './src/systems/noise.js';
+import './src/systems/footfall.js';
+import './src/systems/masking.js';
+import './src/systems/rain.js';
+import './src/systems/ferryBell.js';
+import './src/systems/belief.js';
+import './src/items/throwables.js';
+import './src/items/ledgers.js';
+import './src/systems/ledgerDesk.js';
+import './src/items/tools.js';
+import './src/systems/sternGate.js';
+import './src/systems/brassEye.js';
+import './src/systems/gangplank.js';
+import './src/levels/index.js';
+import './src/systems/forecast.js';
+import './src/systems/nextMove.js';
+import './src/fx/cones.js';
+import './src/fx/actors.js';
+import './src/hud/nextMoveStrip.js';
+import './src/hud/forecastPanel.js';
+import './src/hud/stakesPanel.js';
+import './src/hud/statePanel.js';
+import './src/hud/tideClockPanel.js';
+import './src/screens/title.js';
+import './src/state/shotStates.js';
+import './src/bot/autoRun.js';
+import './src/hud/header.js';
+import './src/hud/footer.js';
+import './src/screens/complete.js';
+import './src/screens/roundsList.js';
+import './src/screens/pause.js';
+import './src/audio/bell.js';
+import './src/fx/items.js';
+import './src/fx/rings.js';
+import './src/fx/annotations.js';
+import './src/fx/glow.js';
+import './src/fx/particles.js';
+import './src/fx/maze.js';
+import './src/main.js';
+</script>
 </body>
 </html>

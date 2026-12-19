@@ -273,15 +273,15 @@ export function looseLabelRect(ctx, item) {
 }
 
 function gateSub(state, open) {
-  return open ? 'OPEN · slip out' : state.seenLock > 0 ? 'SHUT · SEEN' : 'SHUT · LIFT LEDGER';
+  return open ? 'STERN GATE · OPEN' : state.seenLock > 0 ? 'STERN GATE · SEEN' : 'STERN GATE · SHUT';
 }
 
 function drawGate(ctx, state) {
   const ex = state.exit;
   const gate = state.systems.sternGate;
   const open = !!gate?.open && state.seenLock <= 0;
-  const gw = 62;
-  const gh = 132;
+  const gw = 64;
+  const gh = 136;
   const gx = Math.min(ex.x - gw / 2, PLAY.w - gw - 6);
   const gy = ex.y - gh / 2;
   const t = state.time ?? 0;
@@ -357,36 +357,36 @@ function drawGate(ctx, state) {
     ctx.lineWidth = 3;
     ctx.stroke();
   }
-  // Labels.
-  const title = state.exitLabel ?? 'STERN GATE';
-  const tw = measure(ctx, title, { size: 11.5, weight: 'bold', spacing: 0.8 });
-  const tpw = tw + 18;
+  // Labels: EXIT above the gate, the stern-gate state below it.
+  const title = state.exitLabel ?? 'EXIT';
+  const tw = measure(ctx, title, { size: 18, weight: 'bold', spacing: 1.0 });
+  const tpw = tw + 22;
   const tpx = clamp(ex.x - tpw / 2, 8, PLAY.w - tpw - 8);
-  plate(ctx, tpx, gy - 25, tpw, 20, {
-    fill: 'rgba(6,30,38,0.95)',
+  plate(ctx, tpx, gy - 33, tpw, 27, {
+    fill: 'rgba(6,30,38,0.97)',
     border: C.cyan,
+    r: 5,
+    lw: 2.2,
+  });
+  label(ctx, title, tpx + tpw / 2, gy - 13.5, {
+    size: 18,
+    weight: 'bold',
+    color: '#d6f8ff',
+    align: 'center',
+    spacing: 1.0,
+  });
+  const sub = gateSub(state, open);
+  const sw = measure(ctx, sub, { size: 11.5, weight: 'bold' });
+  const spw = sw + 18;
+  const spx = clamp(ex.x - spw / 2, 8, PLAY.w - spw - 8);
+  plate(ctx, spx, gy + gh + 5, spw, 20, {
+    fill: open ? 'rgba(10,44,26,0.96)' : 'rgba(52,14,18,0.96)',
+    border: open ? C.green : C.alarm,
     r: 4,
     lw: 1.6,
   });
-  label(ctx, title, tpx + tpw / 2, gy - 11, {
+  label(ctx, sub, spx + spw / 2, gy + gh + 19.5, {
     size: 11.5,
-    weight: 'bold',
-    color: '#b9f4ff',
-    align: 'center',
-    spacing: 0.8,
-  });
-  const sub = gateSub(state, open);
-  const sw = measure(ctx, sub, { size: 10, weight: 'bold' });
-  const spw = sw + 16;
-  const spx = clamp(ex.x - spw / 2, 8, PLAY.w - spw - 8);
-  plate(ctx, spx, gy + gh + 5, spw, 18, {
-    fill: open ? 'rgba(10,44,26,0.95)' : 'rgba(52,14,18,0.95)',
-    border: open ? C.green : C.alarm,
-    r: 4,
-    lw: 1.4,
-  });
-  label(ctx, sub, spx + spw / 2, gy + gh + 18, {
-    size: 10,
     weight: 'bold',
     color: open ? C.green : '#ffb6be',
     align: 'center',
@@ -398,20 +398,20 @@ export function gateLabelRects(ctx, state) {
   const ex = state.exit;
   const gate = state.systems.sternGate;
   const open = !!gate?.open && state.seenLock <= 0;
-  const gw = 62;
-  const gh = 132;
+  const gw = 64;
+  const gh = 136;
   const gy = ex.y - gh / 2;
-  const title = state.exitLabel ?? 'STERN GATE';
-  const tw = measure(ctx, title, { size: 11.5, weight: 'bold', spacing: 0.8 });
-  const tpw = tw + 18;
+  const title = state.exitLabel ?? 'EXIT';
+  const tw = measure(ctx, title, { size: 18, weight: 'bold', spacing: 1.0 });
+  const tpw = tw + 22;
   const tpx = clamp(ex.x - tpw / 2, 8, PLAY.w - tpw - 8);
   const sub = gateSub(state, open);
-  const sw = measure(ctx, sub, { size: 10, weight: 'bold' });
-  const spw = sw + 16;
+  const sw = measure(ctx, sub, { size: 11.5, weight: 'bold' });
+  const spw = sw + 18;
   const spx = clamp(ex.x - spw / 2, 8, PLAY.w - spw - 8);
   return [
-    { x: tpx, y: gy - 25, w: tpw, h: 20 },
-    { x: spx, y: gy + gh + 5, w: spw, h: 18 },
+    { x: tpx, y: gy - 33, w: tpw, h: 27 },
+    { x: spx, y: gy + gh + 5, w: spw, h: 20 },
   ];
 }
 

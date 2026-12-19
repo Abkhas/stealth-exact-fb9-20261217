@@ -7,8 +7,8 @@ export function drawBadge(ctx, text, wx, wy, color, bg = 'rgba(14,10,9,0.94)', s
   ctx.save();
   setFont(ctx, size, { weight: 'bold' });
   const tw = measure(ctx, text, { size, weight: 'bold' });
-  const bw = tw + 20;
-  const bh = 22;
+  const bw = tw + 22;
+  const bh = 25;
   const bx = wx - bw / 2;
   const by = wy - bh / 2;
   roundRectPath(ctx, bx, by, bw, bh, 5);
@@ -37,17 +37,17 @@ export function badgeList(ctx, state) {
   const out = [];
   const add = (text, cx, cy, color, bg, size) => {
     const tw = measure(ctx, text, { size, weight: 'bold' });
-    const w = tw + 20;
-    const h = 22;
+    const w = tw + 22;
+    const h = 25;
     out.push({ text, cx, cy, x: cx - w / 2, y: cy - h / 2, w, h, color, bg, size });
   };
-  if (seen) add('SEEN', p.x, p.y + 70, COLORS.alarm, 'rgba(58,20,24,0.96)', 11.5);
-  else if (clatter) add('CLATTER', p.x, p.y - 48, COLORS.amber, 'rgba(40,28,12,0.95)', 11);
+  if (seen) add('SEEN', p.x, p.y + 82, COLORS.alarm, 'rgba(58,20,24,0.96)', 12.5);
+  else if (clatter) add('CLATTER', p.x, p.y - 56, COLORS.amber, 'rgba(40,28,12,0.95)', 12.5);
   if (showHush) {
     const off = state.hushBadgeOffset;
     const hx = off ? p.x + off.dx : p.x;
-    const hy = off ? p.y + off.dy : p.y + 66;
-    add('IN THE HUSH', hx, hy, COLORS.green, 'rgba(18,34,22,0.94)', 10.5);
+    const hy = off ? p.y + off.dy : p.y + 78;
+    add('IN THE HUSH', hx, hy, COLORS.green, 'rgba(18,34,22,0.94)', 12.5);
   }
   return out;
 }

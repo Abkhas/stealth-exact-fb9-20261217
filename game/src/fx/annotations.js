@@ -41,16 +41,16 @@ function drawNearMiss(ctx, state) {
   ctx.lineWidth = 1.2;
   ctx.stroke();
   // Amber side bar.
-  roundRectPath(ctx, x + 12, y + 12, 7, h - 24, 3);
+  roundRectPath(ctx, x + 12, y + 12, 8, h - 24, 3);
   ctx.fillStyle = C.amber;
   ctx.fill();
-  label(ctx, `NEAR MISS · ${nm.warden} · ${Math.round(nm.pct)}% WARY`, x + 28, y + 28, {
-    size: 15,
+  label(ctx, `NEAR MISS · ${nm.warden} · ${Math.round(nm.pct)}% WARY`, x + 30, y + 30, {
+    size: 17,
     weight: 'bold',
     color: '#ffe2a8',
   });
-  label(ctx, `cools in ${cools.toFixed(1)}s · break line of sight`, x + 28, y + 49, {
-    size: 12.5,
+  label(ctx, `COOLS TO 0% IN ${cools.toFixed(1)}s · BREAK LINE OF SIGHT`, x + 30, y + 55, {
+    size: 14.5,
     weight: 'bold',
     color: '#fff6e0',
   });
@@ -101,8 +101,8 @@ function drawForecast(ctx, state, rect) {
     ctx.restore();
   }
   const txt = forecastText(f);
-  const pw = 330;
-  const ph = 58;
+  const pw = 350;
+  const ph = 66;
   const box = rect ?? (w ? placeForecast(ctx, state, w, []) : { x: 20, y: 20, w: pw, h: ph });
   const px = box.x;
   const py = box.y;
@@ -119,22 +119,22 @@ function drawForecast(ctx, state, rect) {
   ctx.strokeStyle = C.cyan;
   ctx.lineWidth = 2.6;
   ctx.stroke();
-  roundRectPath(ctx, px + 10, py + 11, 6, ph - 22, 3);
+  roundRectPath(ctx, px + 10, py + 11, 7, ph - 22, 3);
   ctx.fillStyle = C.cyan;
   ctx.fill();
-  label(ctx, `GUARD MEMORY · ${f.warden}`, px + 24, py + 17, {
-    size: 10.5,
+  label(ctx, `GUARD MEMORY · ${f.warden}`, px + 26, py + 19, {
+    size: 11.5,
     weight: 'bold',
     color: '#9fe9f6',
     spacing: 0.6,
   });
-  label(ctx, txt.title, px + 24, py + 34, {
-    size: 14.5,
+  label(ctx, txt.title, px + 26, py + 39, {
+    size: 16,
     weight: 'bold',
     color: '#ffffff',
   });
-  label(ctx, txt.line2, px + 24, py + 50, {
-    size: 11.5,
+  label(ctx, txt.line2, px + 26, py + 57, {
+    size: 13.5,
     weight: 'bold',
     color: '#ffe9b0',
   });
@@ -157,16 +157,16 @@ function drawCatchLoss(ctx, state) {
   ctx.strokeStyle = C.alarm;
   ctx.lineWidth = 3.4;
   ctx.stroke();
-  roundRectPath(ctx, px + 11, py + 11, 7, ph - 22, 3);
+  roundRectPath(ctx, px + 11, py + 11, 8, ph - 22, 3);
   ctx.fillStyle = C.alarm;
   ctx.fill();
-  label(ctx, `CAUGHT · -$${state.catchLoss} LOST`, px + 28, py + 29, {
-    size: 17,
+  label(ctx, `CAUGHT · -$${state.catchLoss} LOST`, px + 30, py + 32, {
+    size: 19,
     weight: 'bold',
     color: '#ffd6da',
   });
-  label(ctx, `carried ledger dropped · ${state.seenBy ?? 'a warden'} raised the alarm`, px + 28, py + 50, {
-    size: 12,
+  label(ctx, `carried ledger dropped · ${state.seenBy ?? 'a warden'} raised the alarm`, px + 30, py + 56, {
+    size: 13.5,
     weight: 'bold',
     color: '#ffe9b0',
   });

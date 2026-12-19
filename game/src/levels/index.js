@@ -51,7 +51,7 @@ function buildLevel(n) {
     rooms,
     start: { ...START_POS },
     exit: { ...EXIT_POS },
-    exitLabel: 'STERN GATE',
+    exitLabel: 'EXIT',
     props: [],
     boards: [
       { x: 180, y: 246, w: 64, h: 24 },

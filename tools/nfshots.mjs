@@ -56,7 +56,7 @@ async function main() {
       let buf = Buffer.from(png.data, 'base64');
       let ext = 'png';
       if (buf.length > LIMIT) {
-        const jpg = await send('Page.captureScreenshot', { format: 'jpeg', quality: 92, fromSurface: true }, sessionId);
+        const jpg = await send('Page.captureScreenshot', { format: 'jpeg', quality: 90, fromSurface: true }, sessionId);
         buf = Buffer.from(jpg.data, 'base64');
         ext = 'jpg';
       }

@@ -3,9 +3,9 @@ import { COLORS, RAIL } from '../config.js';
 import { plate, caps, line } from '../util/draw.js';
 
 export function drawPanel(ctx, x, y, w, h, title) {
-  plate(ctx, x, y, w, h, { fill: COLORS.panelDark, border: COLORS.borderDim, r: 4 });
-  caps(ctx, title, x + 9, y + 16, { size: 10, color: COLORS.gold, spacing: 1.2, weight: 'bold' });
-  line(ctx, x + 9, y + 22.5, x + w - 9, y + 22.5, 'rgba(201,164,92,0.4)', 1);
+  plate(ctx, x, y, w, h, { fill: COLORS.panelDark, border: COLORS.borderDim, r: 5 });
+  caps(ctx, title, x + 10, y + 17.5, { size: 11.5, color: COLORS.gold, spacing: 1.0, weight: 'bold' });
+  line(ctx, x + 10, y + 24.5, x + w - 10, y + 24.5, 'rgba(201,164,92,0.45)', 1);
 }
 
 export function railX() {

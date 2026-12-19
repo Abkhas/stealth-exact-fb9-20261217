@@ -122,7 +122,7 @@ function setBelief(state, timer, source = 'bell') {
 function coverState() {
   const s = base(6, 'cover', 42.8);
   const p = s.player;
-  p.x = 516;
+  p.x = 528;
   p.y = 290;
   p.angle = -0.1;
   p.lamplight = 'hush';
@@ -155,17 +155,17 @@ function coverState() {
   s.hearingRadiusOverride = 92;
 
   wardenAt(s, 'JORY', {
-    x: 520, y: 124, angle: Math.PI, state: 'WARY', suspicion: 30,
+    x: 520, y: 127, angle: Math.PI, state: 'WARY', suspicion: 30,
     beliefBusy: 6.4, beliefTarget: { ...WRONG_DESK }, bubble: null,
   });
   wardenAt(s, 'CAVAN', {
-    x: 760, y: 100, angle: 3.017, state: 'WARY', suspicion: 30,
+    x: 772, y: 96, angle: 3.017, state: 'WARY', suspicion: 30,
     beliefBusy: 6.4, beliefTarget: { ...WRONG_DESK }, bubble: BUBBLES.bell, bubbleTimer: 1.6,
     bubblePlace: 'below',
   });
   wardenAt(s, 'LINNET', { x: 118, y: 300, angle: 0, state: 'ON ROUNDS', suspicion: 0 });
   wardenAt(s, 'BRACK', {
-    x: 720, y: 290, angle: 2.35, state: 'WARY', suspicion: 38, investigateTimer: 1.4,
+    x: 700, y: 350, angle: 2.35, state: 'WARY', suspicion: 38, investigateTimer: 1.4,
   });
 
   s.forecastOverride = false;
@@ -183,8 +183,8 @@ function coverState() {
 function forecastState() {
   const s = base(42, 'forecast', 58.4);
   const p = s.player;
-  p.x = 614;
-  p.y = 278;
+  p.x = 590;
+  p.y = 246;
   p.angle = Math.PI;
   p.lamplight = 'hush';
   p.sneaking = true;
@@ -195,7 +195,11 @@ function forecastState() {
   s.ledgers = { taken: 0, banked: 0, paid: 0, lost: 0 };
   s.systems.sternGate.progress = 0;
   s.systems.sternGate.open = false;
-  s.hushBadgeOffset = { dx: 72, dy: -50 };
+  s.hushBadgeOffset = { dx: -96, dy: -30 };
+  if (s.systems.gangplank) {
+    s.systems.gangplank.x = 690;
+    s.systems.gangplank.dir = -1;
+  }
 
   s.alarmPercentOverride = 4;
   s.alarmFillOverride = 1;

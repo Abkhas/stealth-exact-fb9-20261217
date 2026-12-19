@@ -5,15 +5,15 @@ export const VIEW = { w: 1024, h: 640 };
 // Screen regions (1024 x 640).
 export const HEADER = { x: 0, y: 2, w: 1024, h: 32 };
 export const PLAY = { x: 4, y: 38, w: 880, h: 516 };
-export const STRIP = { x: 4, y: 558, w: 880, h: 36 };
-export const FOOTER = { x: 4, y: 598, w: 1016, h: 38 };
+export const STRIP = { x: 4, y: 558, w: 880, h: 38 };
+export const FOOTER = { x: 4, y: 600, w: 1016, h: 36 };
 export const RAIL = { x: 888, y: 38, w: 132, h: 556 };
 
-// The single contiguous ferry-deck board inside PLAY.
-export const BOARD = { x: 16, y: 10, w: 848, h: 496 };
+// The single contiguous ferry-deck board inside PLAY: 864 x 500 = 84.4% of cover width, 78.1% of cover height.
+export const BOARD = { x: 8, y: 8, w: 864, h: 500 };
 export const INNER = { x: 60, y: 54, w: 760, h: 408 };
 export const HALL = { x: 60, y: 190, w: 760, h: 136 };
-export const EXIT_POS = { x: 842, y: 258 };
+export const EXIT_POS = { x: 838, y: 258 };
 export const START_POS = { x: 38, y: 258, angle: 0 };
 export const DOOR_W = 48;
 
@@ -43,11 +43,11 @@ export const COLORS = {
   wall: '#3b3027',
   wallDark: '#1c1612',
   wallEdge: '#8a7248',
-  floorA: '#cdbb98',
-  floorB: '#c2ae8a',
-  corridorA: '#dbcbaa',
-  corridorB: '#d0be9a',
-  plank: '#b8a37e',
+  floorA: '#e6d6b4',
+  floorB: '#dcc9a4',
+  corridorA: '#f0dfbc',
+  corridorB: '#e6d3ae',
+  plank: '#c9b48e',
   floorLine: '#a8936e',
   water: '#1d5468',
   waterLine: '#4fb0c8',

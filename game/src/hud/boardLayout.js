@@ -24,16 +24,16 @@ export function overlapArea(a, b) {
 export function nearMissRect(state) {
   const nm = state.nearMiss;
   if (!nm || state.nearMissTimer <= 0) return null;
-  const w = 360;
-  const h = 66;
+  const w = 390;
+  const h = 74;
   const p = state.player;
-  return { x: cx(p.x - w / 2, w), y: cy(p.y - 118, h), w, h };
+  return { x: cx(p.x - w / 2, w), y: cy(p.y - 126, h), w, h };
 }
 
 export function catchLossRect(state) {
   if (state.catchLossTimer <= 0 || !(state.catchLoss > 0)) return null;
-  const w = 384;
-  const h = 66;
+  const w = 390;
+  const h = 72;
   const x = state.catchLossX ?? cx(PLAY.w / 2 - w / 2, w);
   const y = state.catchLossY ?? 64;
   return { x, y, w, h };
@@ -83,9 +83,9 @@ export function labelRects(ctx, state) {
   for (const g of gateLabelRects(ctx, state)) out.push(g);
   const pill = beliefPillRect(ctx, state.belief);
   if (pill) out.push(pill);
-  const tw = measure(ctx, 'CLATTER', { size: 9.5, weight: 'bold' });
+  const tw = measure(ctx, 'CLATTER', { size: 10.5, weight: 'bold' });
   for (const b of state.boards ?? []) {
-    out.push({ x: b.x + b.w / 2 - tw / 2, y: b.y + b.h / 2 - 6, w: tw, h: 12 });
+    out.push({ x: b.x + b.w / 2 - tw / 2, y: b.y + b.h / 2 - 6, w: tw, h: 13 });
   }
   return out;
 }
@@ -95,19 +95,19 @@ export function labelRects(ctx, state) {
 export function actorRects(ctx, state, skipName = null) {
   const out = [];
   const p = state.player;
-  out.push({ x: p.x - 33.5, y: p.y - 33.5, w: 67, h: 67 });
-  const yw = measure(ctx, 'YOU', { size: 10.5, weight: 'bold' });
-  out.push({ x: p.x - yw / 2 - 7, y: p.y + 36, w: yw + 14, h: 17 });
+  out.push({ x: p.x - 43, y: p.y - 43, w: 86, h: 86 });
+  const yw = measure(ctx, 'YOU', { size: 12.5, weight: 'bold' });
+  out.push({ x: p.x - yw / 2 - 8, y: p.y + 44, w: yw + 16, h: 20 });
   for (const b of badgeList(ctx, state)) out.push({ x: b.x, y: b.y, w: b.w, h: b.h });
   for (const w of state.wardens) {
     const st = wardenStack(ctx, w);
     if (w.name !== skipName) {
-      out.push({ x: w.x - 20.5, y: w.y - 20.5, w: 41, h: 41 });
+      out.push({ x: w.x - 22.5, y: w.y - 22.5, w: 45, h: 45 });
       if (st.hasMarker) {
         out.push({ x: st.markerX - st.markerR, y: st.markerY - st.markerR, w: st.markerR * 2, h: st.markerR * 2 });
       }
     }
-    out.push({ x: st.nameX - st.nameW / 2, y: st.nameY - 10, w: st.nameW, h: 13 });
+    out.push({ x: st.nameX - st.nameW / 2, y: st.nameY - 13, w: st.nameW, h: 16 });
     out.push({ x: st.chipX, y: st.chipY, w: st.chipW, h: st.chipH });
   }
   return out;
@@ -115,7 +115,7 @@ export function actorRects(ctx, state, skipName = null) {
 
 export function bubbleLift(w) {
   if (w.labelBelow) return 0;
-  return w.state !== 'ON ROUNDS' ? 64 : 40;
+  return w.state !== 'ON ROUNDS' ? 78 : 48;
 }
 
 export function bubbleBox(r, place) {
@@ -146,13 +146,13 @@ export function placeBubble(ctx, state, w, busy = []) {
 
 // Forecast plate: four spots around the warden, first with no overlap or the least overlap.
 export function placeForecast(ctx, state, w, busy = []) {
-  const pw = 330;
-  const ph = 58;
+  const pw = 350;
+  const ph = 66;
   const spots = [
-    [cx(w.x - 165, pw), cy(w.y - 142, ph)],
-    [cx(w.x + 80, pw), cy(w.y - 142, ph)],
-    [cx(w.x - 165, pw), cy(w.y + 46, ph)],
-    [cx(w.x + 80, pw), cy(w.y + 46, ph)],
+    [cx(w.x - 175, pw), cy(w.y - 164, ph)],
+    [cx(w.x + 84, pw), cy(w.y - 164, ph)],
+    [cx(w.x - 175, pw), cy(w.y + 50, ph)],
+    [cx(w.x + 84, pw), cy(w.y + 50, ph)],
   ];
   let best = null;
   let bestArea = Infinity;

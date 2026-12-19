@@ -1,5 +1,7 @@
 // Wall model for the single contiguous board: room walls with door gaps plus the
 // outer hull, the ring corridor walls, the hall openings and the stern-gate exit gap.
+import { BOARD } from '../config.js';
+
 const SIDES = ['n', 's', 'w', 'e'];
 
 function gapsForSide(room, side) {
@@ -95,12 +97,16 @@ export function buildWalls(rooms) {
       }
     }
   }
-  // Outer hull.
-  addLine(walls, true, 10, 16, 864);
-  addLine(walls, true, 506, 16, 864);
-  addLine(walls, false, 16, 10, 506);
+  // Outer hull follows BOARD exactly so the nav grid, raycasts and deck share one frame.
+  const x0 = BOARD.x;
+  const y0 = BOARD.y;
+  const x1 = BOARD.x + BOARD.w;
+  const y1 = BOARD.y + BOARD.h;
+  addLine(walls, true, y0, x0, x1);
+  addLine(walls, true, y1, x0, x1);
+  addLine(walls, false, x0, y0, y1);
   // East hull with the stern-gate exit gap.
-  addLine(walls, false, 864, 10, 506, [[226, 290]]);
+  addLine(walls, false, x1, y0, y1, [[226, 290]]);
   // Hall openings to the left and right ring corridors.
   addLine(walls, false, 60, 190, 326, [[226, 290]]);
   addLine(walls, false, 820, 190, 326, [[226, 290]]);

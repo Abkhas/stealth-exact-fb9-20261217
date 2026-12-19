@@ -29,23 +29,23 @@ export function drawNextMoveStrip(ctx, state) {
     ctx.fillStyle = tone.edge;
     ctx.fill();
     // Numbered badge.
-    circle(ctx, x + 25, y + h / 2, 11.5, tone.edge, COLORS.wallDark, 1.8);
-    label(ctx, String(o.n), x + 25, y + h / 2 + 4.5, { size: 13, weight: 'bold', color: '#14202a', align: 'center' });
+    circle(ctx, x + 26, y + h / 2, 12.5, tone.edge, COLORS.wallDark, 2);
+    label(ctx, String(o.n), x + 26, y + h / 2 + 5, { size: 14.5, weight: 'bold', color: '#14202a', align: 'center' });
     // Line 1: action and price.
     const price = o.price > 0 ? `$${o.price}` : '$0';
-    label(ctx, `${o.action} · ${price}`, x + 44, y + 15, { size: 13, weight: 'bold', color: tone.text });
+    label(ctx, `${o.action} · ${price}`, x + 46, y + 16, { size: 15, weight: 'bold', color: tone.text });
     // Line 2: seen %, loss and detail.
     const line2 = `SEEN ${Math.round(o.seenPct)}% · LOSS $${o.loss} · ${o.detail}`;
-    label(ctx, line2, x + 44, y + 30.5, { size: 10.5, weight: 'bold', color: COLORS.cream });
+    label(ctx, line2, x + 46, y + 32.5, { size: 12, weight: 'bold', color: COLORS.cream });
   }
   // NEXT MOVE tab on the top edge of the strip.
   const tab = 'NEXT MOVE';
-  const tw = measure(ctx, tab, { size: 10.5, weight: 'bold', spacing: 1.2 });
-  roundRectPath(ctx, STRIP.x, y - 11, tw + 20, 16, 4);
+  const tw = measure(ctx, tab, { size: 11.5, weight: 'bold', spacing: 1.2 });
+  roundRectPath(ctx, STRIP.x, y - 13, tw + 22, 18, 4);
   ctx.fillStyle = COLORS.gold;
   ctx.fill();
   ctx.strokeStyle = COLORS.wallDark;
-  ctx.lineWidth = 1.4;
+  ctx.lineWidth = 1.6;
   ctx.stroke();
-  caps(ctx, tab, STRIP.x + 10, y + 1, { size: 10.5, weight: 'bold', color: '#1a1408', spacing: 1.2 });
+  caps(ctx, tab, STRIP.x + 11, y + 0.5, { size: 11.5, weight: 'bold', color: '#1a1408', spacing: 1.2 });
 }

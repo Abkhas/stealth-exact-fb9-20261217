@@ -18,22 +18,22 @@ function drawOne(ctx, state, w) {
   tracePoly(ctx, pts);
   const g = ctx.createRadialGradient(lp.x, lp.y, 6, lp.x, lp.y, w.coneLen);
   if (red) {
-    g.addColorStop(0, 'rgba(255,96,110,0.86)');
-    g.addColorStop(0.5, 'rgba(255,52,72,0.62)');
-    g.addColorStop(1, 'rgba(220,28,52,0.36)');
+    g.addColorStop(0, 'rgba(255,88,104,0.94)');
+    g.addColorStop(0.5, 'rgba(255,40,62,0.78)');
+    g.addColorStop(1, 'rgba(214,22,48,0.60)');
   } else {
-    g.addColorStop(0, 'rgba(255,206,96,0.82)');
-    g.addColorStop(0.5, 'rgba(255,176,32,0.52)');
-    g.addColorStop(1, 'rgba(255,150,20,0.30)');
+    g.addColorStop(0, 'rgba(255,202,82,0.92)');
+    g.addColorStop(0.5, 'rgba(255,166,22,0.72)');
+    g.addColorStop(1, 'rgba(255,142,8,0.54)');
   }
   ctx.fillStyle = g;
   ctx.fill();
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = red ? 'rgba(58,8,16,0.92)' : 'rgba(40,24,8,0.9)';
-  ctx.lineWidth = 4.6;
+  ctx.strokeStyle = red ? 'rgba(58,8,16,0.96)' : 'rgba(40,24,8,0.94)';
+  ctx.lineWidth = 6.2;
   ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,0.94)';
-  ctx.lineWidth = 1.7;
+  ctx.strokeStyle = 'rgba(255,255,255,0.98)';
+  ctx.lineWidth = 2.4;
   ctx.stroke();
   ctx.restore();
 }

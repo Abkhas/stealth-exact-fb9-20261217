@@ -16,9 +16,9 @@ export function speechRect(ctx, text, wx, wy, place = 'above', lift = 0) {
   const tw = measure(ctx, text, { size, weight: 'bold' });
   const bw = tw + 20;
   const bh = 27;
-  if (place === 'left') return clampBox(wx - bw - 28, wy - 13, bw, bh);
-  if (place === 'right') return clampBox(wx + 28, wy - 13, bw, bh);
-  if (place === 'below') return clampBox(wx - bw / 2, wy + 29, bw, bh);
+  if (place === 'left') return clampBox(wx - bw - 31, wy - 13, bw, bh);
+  if (place === 'right') return clampBox(wx + 31, wy - 13, bw, bh);
+  if (place === 'below') return clampBox(wx - bw / 2, wy + 31, bw, bh);
   return clampBox(wx - bw / 2, wy - 48 - lift, bw, bh);
 }
 

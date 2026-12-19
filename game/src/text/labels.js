@@ -4,7 +4,7 @@ export const TITLE = {
   name: 'THE NIGHT FERRY LEDGER',
   line1: 'THE NIGHT',
   line2: 'FERRY LEDGER',
-  tagline: 'Bank the ledger. Carry the risk. Mind the ferry bell.',
+  tagline: 'BANK $180 safe, or CARRY $360 — a catch loses all $360. Mind the bell.',
   roundsHeading: '48 DECKS × 8 TIDES = 384 CROSSINGS',
   handsHeading: 'THE HANDS',
   start: 'ENTER start    L rounds',
