@@ -16,9 +16,9 @@ A top-down stealth game in a moonlit ferry customs house on its own canvas engin
 
 ## Displacement build — six measured deltas
 
-Measured by `node tools/measure-deltas.mjs --ref HEAD` (prior commit) and `--work` (this build):
+Measured by `node tools/measure-deltas.mjs --ref 891a8f5` (prior commit) and `--work` (this build):
 
-| Metric | Prior HEAD | This build | Delta |
+| Metric | Prior commit 891a8f5 | This build | Delta |
 |---|---|---|---|
 | Board share | 848×496 = 82.81% width, 77.50% height | 864×500 = **84.38% width, 78.13% height** | +1.57 pts width, +0.63 pts height |
 | Floor relative luminance | 51.90% (`#cdbb98` / `#c2ae8a` / `#dbcbaa` / `#d0be9a`) | **67.32%** (`#e6d6b4` / `#dcc9a4` / `#f0dfbc` / `#e6d3ae`) | +15.42 pts (+29.7%) |

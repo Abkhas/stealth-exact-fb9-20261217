@@ -1,5 +1,5 @@
 // Measure the six displacement metrics from a git ref or the working tree.
-// Usage: node tools/measure-deltas.mjs --ref HEAD   |   node tools/measure-deltas.mjs --work
+// Usage: node tools/measure-deltas.mjs --ref <commit>   |   node tools/measure-deltas.mjs --work
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
